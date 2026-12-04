@@ -1,5 +1,7 @@
 import {Server} from "socket.io";
 import Room from "../models/room.model.js";
+import User from "../models/user.model.js"
+import chatMessage from "../models/chatMessage.model.js"
 import { authenticateSocket } from "../middlewares/socketAuth.middleware.js";
 
 export const initializeSocket = async (httpServer) => {
@@ -14,7 +16,6 @@ export const initializeSocket = async (httpServer) => {
         io.use(authenticateSocket);
 
         io.on("connection",(socket) => {
-            console.log("New user connected:", socket.id);
 
             socket.on("join-room", async  (roomCode, callback) => {
                 try{
@@ -54,6 +55,90 @@ export const initializeSocket = async (httpServer) => {
 
                 }catch(err){
                     console.error("Error joining room:", err);
+                }
+            })
+
+            socket.on("send-message", async (payload, callback) => {
+
+                try{
+
+                    const roomCode = payload?.roomCode?.trim().toUpperCase();
+                    const message = payload?.message.trim();
+
+                    if(!roomCode || !message){
+                        return callback?.({
+                            success: false,
+                            message: "Room code and message are required"
+                        })
+                    }
+
+                    if(message.length > 1000){
+                        callback?.({
+                            success: false,
+                            message: "Message is too long."
+                        })
+                    }
+
+                    if(socket.data.roomCode !== roomCode){
+                        callback?.({
+                            success: false,
+                            message: "Join the room before sending the message"
+                        })
+                    }
+
+                    const room = await Room.findOne({
+                        roomCode,
+                        status: "active"
+                    }).select("_id")
+
+                    if(!room){
+                        callback?.({
+                            success: false,
+                            message: "room not found"
+                        })
+                    }
+
+                    const userId = socket.data.user._id
+                    const user = await User.findById(userId).select("username");
+
+                    if(!user){
+                        return callback?.({
+                            success: false,
+                            message: "User  not found in room, join again !"
+                        })
+                    }
+
+                    const savedMessage = await chatMessage.create({
+                        roomId: room._id,
+                        senderId: user._id,
+                        senderName: user.username,
+                        message
+                    });
+
+                    const messageForClients = {
+                        _id : savedMessage._id,
+                        roomCode,
+                        senderId: user._id,
+                        senderName: user.username,
+                        message: savedMessage.message,
+                        createdAt: savedMessage.createdAt
+                    }
+
+                    io.to(roomCode).emit("new-message",messageForClients)
+
+                    callback?.({
+                        success: true,
+                        message: "message Sent"
+                    })
+
+                }catch(err){
+                    console.log("Error sending message:", err)
+
+                    callback?.({
+                        success: false,
+                        message: "Could not send message"
+                    })
+
                 }
             })
 
