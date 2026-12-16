@@ -12,13 +12,13 @@ router.post('/register', async (req, res) => {
     let isUserExists = await User.findOne({ email });
 
     if(isUserExists) {
-        return res.status(400).json({ message: "User already exists" });
+        return res.status(400).json({ message: "An account with this email already exists." });
     }
 
     isUserExists = await User.findOne({ username });
 
     if(isUserExists) {
-        return res.status(400).json({ message: "Username already exists" });
+        return res.status(400).json({ message: "This username is already taken." });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -62,7 +62,7 @@ router.get('/me', async (req, res) => {
     const accessToken = req.headers.authorization?.split(' ')[1];
 
     if(!accessToken) {
-        return res.status(401).json({ message: "Access token missing" });
+        return res.status(401).json({ message: "Access token is required." });
     }
 
     try{
@@ -72,7 +72,7 @@ router.get('/me', async (req, res) => {
         const user = await User.findById(decoded.userId);
 
         if(!user){
-            return res.status(404).json({ message: "User not found" });
+            return res.status(404).json({ message: "User not found." });
         }
 
         return res.status(200).json({
@@ -87,7 +87,7 @@ router.get('/me', async (req, res) => {
         })
 
     }catch(err){
-        return res.status(401).json({ message: "Invalid access token" });
+        return res.status(401).json({ message: "Access token is invalid or expired." });
     }
 })
 
@@ -96,7 +96,7 @@ router.post('/refresh-token', async (req, res) => {
     const refreshToken = req.cookies.refreshToken;
 
     if(!refreshToken){
-        return res.status(401).json({ message: "Refresh token missing" });
+        return res.status(401).json({ message: "Please log in again." });
     }
 
     try{
@@ -112,7 +112,7 @@ router.post('/refresh-token', async (req, res) => {
         if(refreshToken !== user.refreshToken){
             user.refreshToken = null;
             await user.save();
-            return res.status(401).json({ message: "Refresh Token mismatch" });
+            return res.status(401).json({ message: "Refresh token does not match the active session. Please log in again." });
         }
 
         const {accessToken, refreshToken: newRefreshToken} = generateTokens({userId: user._id});
@@ -138,7 +138,7 @@ router.post('/refresh-token', async (req, res) => {
         })
 
     }catch(err){
-        return res.status(401).json({ message: "Invalid refresh token" });
+        return res.status(401).json({ message: "Refresh token is invalid or expired. Please log in again." });
     }
 })
 
@@ -147,7 +147,7 @@ router.post('/logout', async (req, res) => {
     const refreshToken = req.cookies.refreshToken;
 
     if(!refreshToken){
-        return res.status(401).json({ message: "Refresh token missing" });
+        return res.status(401).json({ message: "Refresh token is missing. Please log in again." });
     }
 
     console.log("Refresh Token:", refreshToken);
@@ -167,7 +167,7 @@ router.post('/logout', async (req, res) => {
         return res.status(200).json({ message: "Logged out successfully" });
 
     }catch(err){
-        return res.status(401).json({ message: "Invalid refresh token" });
+        return res.status(401).json({ message: "Refresh token is invalid or expired. Please log in again." });
     }
 })
 
@@ -179,13 +179,13 @@ router.post('/login', async (req, res) => {
     const user = await User.findOne({ email }).select('+passwordHash');
 
     if(!user){
-        return res.status(404).json({ message: "User not found" });
+        return res.status(404).json({ message: "No account was found with this email address." });
     }
 
     const isMatch = await bcrypt.compare(password, user.passwordHash);
 
     if(!isMatch){
-        return res.status(401).json({ message: "Invalid credentials" });
+        return res.status(401).json({ message: "The email or password is incorrect." });
     }
 
     const {accessToken, refreshToken} = generateTokens({userId: user._id});
