@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import {loginUser,registerUser} from '../services/authService.js'
 
 export default function LandingDialogs({ mode, onClose, onModeChange }) {
   const dialogRef = useRef(null)
@@ -14,6 +15,27 @@ export default function LandingDialogs({ mode, onClose, onModeChange }) {
       if (dialog.open) dialog.close()
     }
   }, [])
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+
+    const credentials = Object.fromEntries(
+      new FormData(e.currentTarget).entries()
+    )
+
+    try {
+      const response = isSigningUp
+            ? await registerUser(credentials)
+            : await loginUser(credentials)
+
+      console.log(response)
+    } catch (err) {
+
+      console.error(err)
+
+      
+    }
+  }
 
   return (
     <dialog
@@ -53,7 +75,10 @@ export default function LandingDialogs({ mode, onClose, onModeChange }) {
         </button>
       </div>
 
-      <form className="flex flex-col gap-4">
+      <form 
+      className="flex flex-col gap-4"
+      onSubmit={handleSubmit}
+      >
         {isSigningUp && (
           <div className="flex flex-col gap-1.5">
             <label htmlFor="auth-username" className="text-[14px] font-medium leading-[16px] text-black">
