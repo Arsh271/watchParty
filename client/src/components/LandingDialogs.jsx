@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react'
-import {loginUser,registerUser} from '../services/authService.js'
+import { useEffect, useRef, useState } from 'react'
+import { loginUser, registerUser } from '../services/authService.js'
 
-export default function LandingDialogs({ mode, onClose, onModeChange }) {
+export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess }) {
   const dialogRef = useRef(null)
   const isSigningUp = mode === 'signup'
+  const [errorMessage, setErrorMessage] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -18,6 +20,8 @@ export default function LandingDialogs({ mode, onClose, onModeChange }) {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setErrorMessage('')
+    setIsSubmitting(true)
 
     const credentials = Object.fromEntries(
       new FormData(e.currentTarget).entries()
@@ -25,15 +29,26 @@ export default function LandingDialogs({ mode, onClose, onModeChange }) {
 
     try {
       const response = isSigningUp
-            ? await registerUser(credentials)
-            : await loginUser(credentials)
+        ? await registerUser(credentials)
+        : await loginUser(credentials)
+      const user = response.data?.data?.user
 
-      console.log(response)
+      if (!user?.accessToken) {
+        setErrorMessage(
+          response.data?.error ||
+          response.data?.message ||
+          'Unable to authenticate. Please try again.'
+        )
+        return
+      }
+
+      onSuccess(user)
     } catch (err) {
-
-      console.error(err)
-
-      
+      setErrorMessage(
+        err.response?.data?.message || 'Something went wrong. Please try again.'
+      )
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -133,10 +148,17 @@ export default function LandingDialogs({ mode, onClose, onModeChange }) {
 
         <button
           type="submit"
+          disabled={isSubmitting}
           className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-[999px] bg-black text-white text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#282828] active:bg-[#4b4b4b] w-full mt-1"
         >
-          {isSigningUp ? 'Sign up' : 'Log in'}
+          {isSubmitting ? 'Please wait…' : isSigningUp ? 'Sign up' : 'Log in'}
         </button>
+
+        {errorMessage && (
+          <p role="alert" className="m-0 text-[14px] leading-[20px] text-red-700">
+            {errorMessage}
+          </p>
+        )}
 
         <div className="pt-2 border-t border-[#efefef] flex items-center justify-between gap-2">
           <span className="text-[14px] font-normal leading-[20px] text-[#5e5e5e]">
@@ -144,7 +166,10 @@ export default function LandingDialogs({ mode, onClose, onModeChange }) {
           </span>
           <button
             type="button"
-            onClick={() => onModeChange(isSigningUp ? 'login' : 'signup')}
+            onClick={() => {
+              setErrorMessage('')
+              onModeChange(isSigningUp ? 'login' : 'signup')
+            }}
             className="text-[14px] font-medium leading-[16px] text-black underline bg-transparent border-0 cursor-pointer p-1"
           >
             {isSigningUp ? 'Log in' : 'Sign up'}

@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useAuthContext } from '../context/AuthContext.jsx'
+import { logoutUser } from '../services/authService.js'
 import LandingDialogs from './LandingDialogs.jsx'
 
 const NAV_ITEMS = [
@@ -10,6 +12,50 @@ const NAV_ITEMS = [
 
 export function Navbar() {
   const [authMode, setAuthMode] = useState(null)
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
+  const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [logoutError, setLogoutError] = useState('')
+  const {
+    user,
+    setUser,
+    accessToken,
+    setAccessToken,
+    isAuthLoading,
+    authError,
+    setAuthError,
+  } = useAuthContext()
+
+  const handleAuthSuccess = (authenticatedUser) => {
+    const profile = {
+      name: authenticatedUser.name,
+      email: authenticatedUser.email,
+      id: authenticatedUser.id,
+    }
+
+    setAuthError('')
+    setAccessToken(authenticatedUser.accessToken)
+    setUser(profile)
+    setAuthMode(null)
+  }
+
+  const handleLogout = async () => {
+    setIsLoggingOut(true)
+    setLogoutError('')
+
+    try {
+      await logoutUser()
+      localStorage.removeItem('user')
+      setAccessToken(null)
+      setUser(null)
+      setIsProfileMenuOpen(false)
+    } catch (error) {
+      setLogoutError(
+        error.response?.data?.message || 'Unable to log out. Please try again.'
+      )
+    } finally {
+      setIsLoggingOut(false)
+    }
+  }
 
   return (
     <>
@@ -77,20 +123,85 @@ export function Navbar() {
         </nav>
 
         <div className="hidden md:flex items-center gap-2 shrink-0">
-          <button
-            type="button"
-            onClick={() => setAuthMode('login')}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-[999px] bg-white text-black text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#efefef] active:bg-[#e2e2e2]"
-          >
-            Log in
-          </button>
-          <button
-            type="button"
-            onClick={() => setAuthMode('signup')}
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-[999px] bg-black text-white text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#282828] active:bg-[#4b4b4b]"
-          >
-            Sign up
-          </button>
+          {isAuthLoading ? (
+            <span className="w-10 h-10" aria-label="Checking sign-in status" />
+          ) : accessToken && user ? (
+            <div className="relative">
+              <button
+                type="button"
+                aria-label={`Profile for ${user.name || 'user'}`}
+                aria-haspopup="menu"
+                aria-expanded={isProfileMenuOpen}
+                title={user.name || 'User profile'}
+                onClick={() => {
+                  setLogoutError('')
+                  setIsProfileMenuOpen((isOpen) => !isOpen)
+                }}
+                className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-black text-white text-[16px] font-semibold border-0 cursor-pointer transition-colors hover:bg-[#282828]"
+              >
+                {user.name?.trim().charAt(0).toUpperCase() || 'U'}
+              </button>
+              {isProfileMenuOpen && (
+                <div
+                  role="menu"
+                  aria-label="Profile options"
+                  className="absolute right-0 top-full mt-2 min-w-40 rounded-[12px] border border-[#e2e2e2] bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,0.16)]"
+                >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={handleLogout}
+                    disabled={isLoggingOut}
+                    className="inline-flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-black hover:bg-[#efefef] disabled:cursor-not-allowed disabled:opacity-60"
+                  >
+                    {isLoggingOut ? 'Logging out…' : 'Log out'}
+                    <svg
+                      aria-hidden="true"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.8"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M10 17l5-5-5-5" />
+                      <path d="M15 12H3" />
+                      <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                    </svg>
+                  </button>
+                  {logoutError && (
+                    <p role="alert" className="m-0 px-3 py-2 text-[13px] leading-[18px] text-red-700">
+                      {logoutError}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <>
+              {authError && (
+                <span role="alert" className="text-[12px] leading-[16px] text-red-700">
+                  {authError}
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={() => setAuthMode('login')}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-[999px] bg-white text-black text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#efefef] active:bg-[#e2e2e2]"
+              >
+                Log in
+              </button>
+              <button
+                type="button"
+                onClick={() => setAuthMode('signup')}
+                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-[999px] bg-black text-white text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#282828] active:bg-[#4b4b4b]"
+              >
+                Sign up
+              </button>
+            </>
+          )}
         </div>
       </div>
     </header>
@@ -99,6 +210,7 @@ export function Navbar() {
         mode={authMode}
         onClose={() => setAuthMode(null)}
         onModeChange={setAuthMode}
+        onSuccess={handleAuthSuccess}
       />
     )}
     </>
