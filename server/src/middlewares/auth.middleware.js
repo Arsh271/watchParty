@@ -20,7 +20,7 @@ export const authenticateUser = (req, res, next) => {
         
 
     }catch(err){
-        res.status(401).json({message: "Unauthorized"});
+        res.status(401).json({message: "Unauthorized access, please login."});
     }
 }
 
