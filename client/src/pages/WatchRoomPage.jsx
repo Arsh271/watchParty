@@ -1,10 +1,40 @@
 import { useEffect, useRef, useState } from 'react'
+import { Navigate, useParams } from 'react-router'
+import { useNavigate } from "react-router";
+import { getRoom } from '../services/roomService.js';
+import useApi from '../hooks/useApi.js';
 
-export function WatchRoomPage({ roomCode = 'WP84A2F0C19B' }) {
+export function WatchRoomPage() {
+  const {roomCode} = useParams()
+  const [videoTitle, setVideoTitle] = useState('');
+  const [videoUrl, setVideoUrl] = useState('');
   const [copied, setCopied] = useState(false)
   const copyTimerRef = useRef(null)
+  const navigate = useNavigate()
+  const api = useApi()
 
   useEffect(() => {
+
+    const fetchRoom = async () => {
+
+      try {
+
+        const res = await getRoom(api,roomCode);
+        setVideoTitle(res.data.room.video.title)
+        setVideoUrl(res.data.room.video.url)
+        console.log(res.data.room.video)
+        
+      } catch (err) {
+
+        // for now not showing the popUp, just navigating the user.
+        console.log(err)
+       navigate('/', {replace: true})
+
+    }
+  }
+
+  fetchRoom()
+
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
     }
@@ -34,6 +64,10 @@ export function WatchRoomPage({ roomCode = 'WP84A2F0C19B' }) {
     }
   }
 
+  const handleleaveRoom =  () => {
+    navigate('/', {replace: true})
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-white text-black">
       <a
@@ -43,12 +77,12 @@ export function WatchRoomPage({ roomCode = 'WP84A2F0C19B' }) {
         Skip to watch room
       </a>
 
-      {/* Compact Watch Room Header */}
       <header className="sticky top-0 z-30 bg-white border-b border-[#efefef]">
         <div className="w-full max-w-[1200px] mx-auto px-4 md:px-8 min-h-[68px] py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
             <button
               type="button"
+              onClick={handleleaveRoom}
               className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-3 rounded-[999px] bg-[#efefef] text-black text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#e2e2e2] shrink-0"
               aria-label="Leave room and return to home"
             >
@@ -79,7 +113,7 @@ export function WatchRoomPage({ roomCode = 'WP84A2F0C19B' }) {
               </span>
               <div className="min-w-0">
                 <p className="text-[16px] font-medium leading-[20px] text-black m-0 truncate">
-                  Friday Night Sci-Fi
+                  {videoTitle}
                 </p>
                 <p className="text-[12px] font-normal leading-[20px] text-[#5e5e5e] m-0">
                   Room {roomCode}
@@ -112,7 +146,12 @@ export function WatchRoomPage({ roomCode = 'WP84A2F0C19B' }) {
           {/* LEFT: Video Stage + Sync Controls */}
           <section className="lg:col-span-8 flex flex-col gap-4" aria-labelledby="video-stage-title">
             <div className="rounded-[16px] overflow-hidden bg-black text-white">
-              <video controls playsInline className="w-full aspect-video block bg-black" />
+              <video
+                src={videoUrl || undefined}
+                controls
+                playsInline
+                className="w-full aspect-video block bg-black"
+              />
             </div>
 
             {/* Playback & Room Info Card */}
@@ -150,10 +189,10 @@ export function WatchRoomPage({ roomCode = 'WP84A2F0C19B' }) {
                     id="video-stage-title"
                     className="font-display [font-feature-settings:'ss01'_1] text-[24px] font-bold leading-[32px] text-black m-0 truncate"
                   >
-                    Friday Night Sci-Fi
+                    {videoTitle}
                   </h1>
                   <p className="text-[14px] font-normal leading-[20px] text-[#5e5e5e] m-0 truncate">
-                    Stream: https://example.com/stream.mp4
+                    Stream: {videoUrl || 'No stream URL provided'}
                   </p>
                 </div>
                 <span className="text-[14px] font-medium leading-[16px] text-black bg-white px-3.5 py-2 rounded-[999px] shrink-0 self-start sm:self-center">
