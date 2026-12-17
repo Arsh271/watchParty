@@ -1,8 +1,86 @@
 import { useState } from "react"
+import useApi from "../hooks/useApi.js"
+import { createRoom, joinRoom } from "../services/roomService.js"
+import { useNavigate } from "react-router";
 
 export function HeroSection() {
+  const api = useApi()
   const [roomMode, setRoomMode] = useState("create")
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [errorMessage, setErrorMessage] = useState("")
   const isJoiningRoom = roomMode === "join"
+  const navigate = useNavigate()
+
+  const handleCreate = async (e) => {
+    e.preventDefault()
+    setErrorMessage("")
+
+    const formData = new FormData(e.currentTarget)
+    const title = String(formData.get("title") || "").trim()
+    const url = String(formData.get("url") || "").trim()
+
+    if (!title || !url) {
+      setErrorMessage("Please enter both a room title and video URL.")
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const response = await createRoom(api, { title, url })
+      console.log(response)
+      if (response.data.success === false) {
+        setErrorMessage(
+          response.data.message|| "Unable to create room."
+        )
+        return
+      }
+      const room = response.data.room
+      if (room) {
+        navigate(`/room/${room.roomCode}`)
+      }
+    } catch (err) {
+      setErrorMessage(
+      "Unable to create room. Please try again."
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const handleJoin = async (e) => {
+    e.preventDefault()
+    setErrorMessage("")
+
+    const formData = new FormData(e.currentTarget)
+    const code = String(formData.get("code") || "").trim().toUpperCase()
+
+    if (!code) {
+      setErrorMessage("Please enter an invite code.")
+      return
+    }
+
+    setIsSubmitting(true)
+    try {
+      const response = await joinRoom(api, code)
+      if (response.data.success === false) {
+        setErrorMessage(
+          response.data.message || "Unable to join room."
+        )
+        return
+      }
+      const room = response.data.room
+      if (room) {
+        navigate(`/room/${room.roomCode}`)
+      }
+    } catch (err) {
+      // console.log(err.response.data.message)
+      setErrorMessage(
+        "Unable to join room. Please check the code."
+      )
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
 
   return (
     <section
@@ -95,30 +173,39 @@ export function HeroSection() {
               <button
                 type="button"
                 aria-pressed={!isJoiningRoom}
-                onClick={() => setRoomMode("create")}
-                className={`min-h-[40px] px-5 py-2 rounded-[36px] text-[16px] font-medium leading-[20px] border-0 cursor-pointer ${
-                  isJoiningRoom
-                    ? "bg-transparent text-black hover:bg-[#e2e2e2]"
-                    : "bg-black text-white"
-                }`}
+                onClick={() => {
+                  setErrorMessage("")
+                  setRoomMode("create")
+                }}
+                className={`min-h-[40px] px-5 py-2 rounded-[36px] text-[16px] font-medium leading-[20px] border-0 cursor-pointer ${isJoiningRoom
+                  ? "bg-transparent text-black hover:bg-[#e2e2e2]"
+                  : "bg-black text-white"
+                  }`}
               >
                 Create room
               </button>
               <button
                 type="button"
                 aria-pressed={isJoiningRoom}
-                onClick={() => setRoomMode("join")}
-                className={`min-h-[40px] px-5 py-2 rounded-[36px] text-[16px] font-medium leading-[20px] border-0 cursor-pointer ${
-                  isJoiningRoom
-                    ? "bg-black text-white"
-                    : "bg-transparent text-black hover:bg-[#e2e2e2]"
-                }`}
+                onClick={() => {
+                  setErrorMessage("")
+                  setRoomMode("join")
+                }}
+                className={`min-h-[40px] px-5 py-2 rounded-[36px] text-[16px] font-medium leading-[20px] border-0 cursor-pointer ${isJoiningRoom
+                  ? "bg-black text-white"
+                  : "bg-transparent text-black hover:bg-[#e2e2e2]"
+                  }`}
               >
                 Join room
               </button>
             </div>
 
-            <form aria-labelledby="hero-form-heading" className="flex flex-col gap-4">
+            <form
+              key={roomMode}
+              onSubmit={isJoiningRoom ? handleJoin : handleCreate}
+              aria-labelledby="hero-form-heading"
+              className="flex flex-col gap-4"
+            >
               <h2
                 id="hero-form-heading"
                 className="font-display [font-feature-settings:'ss01'_1] text-[24px] font-bold leading-[32px] text-black m-0"
@@ -212,10 +299,20 @@ export function HeroSection() {
               <div className="pt-1 flex flex-col gap-3">
                 <button
                   type="submit"
-                  className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-[999px] bg-black text-white text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#282828] active:bg-[#4b4b4b]"
+                  disabled={isSubmitting}
+                  className="w-full inline-flex items-center justify-center gap-2 min-h-[48px] px-5 py-3 rounded-[999px] bg-black text-white text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#282828] active:bg-[#4b4b4b] disabled:opacity-60 disabled:cursor-not-allowed"
                 >
-                  {isJoiningRoom ? "Join room" : "Create room"}
+                  {isSubmitting
+                    ? "Please wait…"
+                    : isJoiningRoom
+                      ? "Join room"
+                      : "Create room"}
                 </button>
+                {errorMessage && (
+                  <p role="alert" className="m-0 text-[14px] leading-[20px] text-red-700 text-center">
+                    {errorMessage}
+                  </p>
+                )}
                 {!isJoiningRoom && (
                   <p className="text-[14px] font-normal leading-[20px] text-[#5e5e5e] text-center m-0">
                     Have an invite code? Switch to Join room above.
