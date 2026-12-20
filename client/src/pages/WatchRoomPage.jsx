@@ -7,6 +7,7 @@ import { useRoomSocket } from '../hooks/useRoomSocket.js';
 import { useAuthContext } from '../context/AuthContext.jsx';
 import { Slide, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import VideoPlayer from '../components/Video/VideoPlayer.jsx';
 
 export function WatchRoomPage() {
   const {roomCode} = useParams()
@@ -16,7 +17,7 @@ export function WatchRoomPage() {
   const copyTimerRef = useRef(null)
   const navigate = useNavigate()
   const api = useApi()
-  const {accessToken} = useAuthContext()
+  const {accessToken,user} = useAuthContext()
   const [roomReady, setRoomReady] = useState(false)
 
   useEffect(() => {
@@ -70,7 +71,11 @@ export function WatchRoomPage() {
       setCopied(false)
     }
   }
-  useRoomSocket({roomCode,accessToken,enabled: roomReady })
+  const { hostId,playbackState, emitPlaybackAction} = useRoomSocket({roomCode,accessToken,enabled: roomReady })
+
+  const isHost =
+      Boolean(user?._id && hostId) &&
+      String(user._id) === String(hostId);
 
   const handleleaveRoom =  () => {
     navigate('/', {replace: true})
@@ -165,14 +170,7 @@ export function WatchRoomPage() {
         <div className="w-full max-w-[1200px] mx-auto px-4 md:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* LEFT: Video Stage + Sync Controls */}
           <section className="lg:col-span-8 flex flex-col gap-4" aria-labelledby="video-stage-title">
-            <div className="rounded-[16px] overflow-hidden bg-black text-white">
-              <video
-                src={videoUrl || undefined}
-                controls
-                playsInline
-                className="w-full aspect-video block bg-black"
-              />
-            </div>
+            <VideoPlayer videoUrl={videoUrl} isHost={isHost} playbackState={playbackState} onPlaybackAction={emitPlaybackAction} />
 
             {/* Playback & Room Info Card */}
             <div className="bg-[#efefef] rounded-[16px] p-4 sm:p-5 flex flex-col gap-4">
