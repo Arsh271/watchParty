@@ -5,6 +5,8 @@ import { getRoom } from '../services/roomService.js';
 import useApi from '../hooks/useApi.js';
 import { useRoomSocket } from '../hooks/useRoomSocket.js';
 import { useAuthContext } from '../context/AuthContext.jsx';
+import { Slide, ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 
 export function WatchRoomPage() {
   const {roomCode} = useParams()
@@ -82,7 +84,19 @@ export function WatchRoomPage() {
       >
         Skip to watch room
       </a>
-
+      <ToastContainer
+        position="top-left"
+        autoClose={1000}
+        hideProgressBar={false}
+        newestOnTop={false}
+        closeOnClick={false}
+        rtl={false}
+        pauseOnFocusLoss
+        draggable
+        pauseOnHover
+        theme="light"
+        transition={Slide}
+    />
       <header className="sticky top-0 z-30 bg-white border-b border-[#efefef]">
         <div className="w-full max-w-[1200px] mx-auto px-4 md:px-8 min-h-[68px] py-2 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
