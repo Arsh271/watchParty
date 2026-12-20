@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Navigate, useParams } from 'react-router'
+import { useParams } from 'react-router'
 import { useNavigate } from "react-router";
 import { getRoom } from '../services/roomService.js';
 import useApi from '../hooks/useApi.js';
+import { useRoomSocket } from '../hooks/useRoomSocket.js';
+import { useAuthContext } from '../context/AuthContext.jsx';
 
 export function WatchRoomPage() {
   const {roomCode} = useParams()
@@ -12,6 +14,8 @@ export function WatchRoomPage() {
   const copyTimerRef = useRef(null)
   const navigate = useNavigate()
   const api = useApi()
+  const {accessToken} = useAuthContext()
+  const [roomReady, setRoomReady] = useState(false)
 
   useEffect(() => {
 
@@ -22,7 +26,7 @@ export function WatchRoomPage() {
         const res = await getRoom(api,roomCode);
         setVideoTitle(res.data.room.video.title)
         setVideoUrl(res.data.room.video.url)
-        console.log(res.data.room.video)
+        // console.log(res.data.room.video)
         
       } catch (err) {
 
@@ -34,6 +38,7 @@ export function WatchRoomPage() {
   }
 
   fetchRoom()
+  setRoomReady(true)
 
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
@@ -63,6 +68,7 @@ export function WatchRoomPage() {
       setCopied(false)
     }
   }
+  useRoomSocket({roomCode,accessToken,enabled: roomReady })
 
   const handleleaveRoom =  () => {
     navigate('/', {replace: true})
@@ -156,7 +162,7 @@ export function WatchRoomPage() {
 
             {/* Playback & Room Info Card */}
             <div className="bg-[#efefef] rounded-[16px] p-4 sm:p-5 flex flex-col gap-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
@@ -181,7 +187,7 @@ export function WatchRoomPage() {
                 <div className="text-[14px] font-medium leading-[16px] text-black tabular-nums bg-white px-4 py-2 rounded-[999px]">
                   00:00 / 00:00
                 </div>
-              </div>
+              </div> */}
 
               <div className="pt-3 border-t border-[#e2e2e2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -196,7 +202,7 @@ export function WatchRoomPage() {
                   </p>
                 </div>
                 <span className="text-[14px] font-medium leading-[16px] text-black bg-white px-3.5 py-2 rounded-[999px] shrink-0 self-start sm:self-center">
-                  Host view · 3 people
+                  Live: 3 people
                 </span>
               </div>
             </div>
