@@ -26,6 +26,16 @@ export const initializeSocket = async (httpServer) => {
 
                     const normalizedRoomCode = roomCode.trim().toUpperCase();
 
+                    if (
+                        socket.data.roomCode &&
+                        socket.data.roomCode !== normalizedRoomCode
+                    ) {
+                        return callback?.({
+                            success: false,
+                            message: "You are already connected to another room."
+                        });
+                    }
+
                     const room = await Room.findOne({
                         roomCode: normalizedRoomCode,
                         status: "active"
@@ -35,6 +45,8 @@ export const initializeSocket = async (httpServer) => {
                         return callback?.({ success: false, message: "Room not found or is closed." });
                     }
 
+                    const alreadyJoined = socket.rooms.has(normalizedRoomCode)
+
                     await socket.join(normalizedRoomCode);
                     socket.data.roomCode = normalizedRoomCode;
 
@@ -42,19 +54,22 @@ export const initializeSocket = async (httpServer) => {
                         roomCode: normalizedRoomCode,
                         video: room.video,
                         hostId: room.hostId,
-                        // to add playback state lateron.
+                        playbackState: room.playbackState,
                     })
 
-                    socket.to(normalizedRoomCode).emit("user-joined", {
-                        message: "A new user has joined the room",
-                        socketId: socket.id,
-                    })
+                    if(!alreadyJoined){
+                        socket.to(normalizedRoomCode).emit("user-joined", {
+                            message: "A new user has joined the room",
+                            socketId: socket.id,
+                        })
+                    }
 
-                    callback?.({success: true , message: "User joined the room successfully"});
+                    callback?.({success: true , message: "You joined the room successfully."});
 
 
                 }catch(err){
                     console.error("Error joining room:", err);
+                    callback?.({success: false, message: "Unable to join the room."})
                 }
             })
 
@@ -62,8 +77,10 @@ export const initializeSocket = async (httpServer) => {
 
                 try{
 
-                    const roomCode = payload?.roomCode?.trim().toUpperCase();
-                    const message = payload?.message.trim();
+                    const roomCode = socket.data.roomCode;
+                    const message = payload?.message?.trim();
+                    console.log(message)
+                    console.log(roomCode)
 
                     if(!roomCode || !message){
                         return callback?.({
@@ -73,16 +90,16 @@ export const initializeSocket = async (httpServer) => {
                     }
 
                     if(message.length > 1000){
-                        callback?.({
+                        return callback?.({
                             success: false,
                             message: "Message is too long."
                         })
                     }
 
-                    if(socket.data.roomCode !== roomCode){
+                    if(!socket.rooms.has(roomCode)){
                         callback?.({
                             success: false,
-                            message: "Join the room before sending the message"
+                            message: "Join the room again for sending the message!!"
                         })
                     }
 
@@ -163,6 +180,65 @@ export const initializeSocket = async (httpServer) => {
                 }
             })
 
+            socket.on("playback-action", async(data, callback) => {
+                try {
+
+                    const room = await Room.findOne({
+                        roomCode: socket.data.roomCode
+                    })
+
+                    if(!room){
+                        return callback?.({success: false, message: "Room not found"})
+                    }
+
+                    if(String(socket.data.user._id) !== String(room.hostId)){
+                        return callback?.({success: false, message: "Only the room host can perform this action"})
+                    }
+
+                    const allowedActions = ["play", "pause", "seek"];
+                    const currentTime = Number(data?.currentTime);
+
+                    if(!allowedActions.includes(data?.action) || !Number.isFinite(currentTime) || currentTime < 0){
+                        return callback?.({success: false, message: "Invalid playback action"})
+                    }
+
+                    if (typeof data?.isPlaying !== "boolean") {
+                        return callback?.({
+                            success: false,
+                            message: "Invalid playback status"
+                        });
+                    }
+
+                    if (
+                            (data.action === "play" && !data.isPlaying) ||
+                            (data.action === "pause" && data.isPlaying)
+                        ) {
+                            return callback?.({
+                                success: false,
+                                message: "Inconsistent playback state"
+                            });
+                        }
+
+                    const playbackState = {
+                        currentTime,
+                        updatedAt: new Date(),
+                        isPlaying: data.isPlaying
+                    }
+
+                    room.playbackState = playbackState;
+                    await room.save();
+                    const sentAt = Date.now()
+
+                    socket.to(socket.data.roomCode).emit("playback-update", {...playbackState, sentAt});
+
+                    callback?.({success: true, message: "Playback synchronized successfully."})
+                    
+                } catch (err) {
+                    console.error("Error handling playback action:", err);
+                    callback?.({success: false, message: "Could not update playback"})
+                }
+            })
+
             socket.on("disconnecting", () => {
 
                     const roomCode = socket.data.roomCode;
@@ -187,6 +263,11 @@ export const initializeSocket = async (httpServer) => {
         return io;
     }catch(err){
         console.error("Error initializing socket:", err);
+
+        callback?.({
+            success: false,
+            message: "Unable to join room. Please try again."
+        });
     }
 
 
