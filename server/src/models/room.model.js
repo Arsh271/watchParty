@@ -30,11 +30,6 @@ const roomSchema = new mongoose.Schema({
         }
     },
     playbackState: {
-        action:{
-            type: String,
-            enum: ["idle", "play", "pause", "seek"],
-            default: "idle",
-        },
         currentTime:{
             type: Number,
             min: 0,

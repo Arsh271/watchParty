@@ -74,8 +74,8 @@ export function WatchRoomPage() {
   const { hostId,playbackState, emitPlaybackAction} = useRoomSocket({roomCode,accessToken,enabled: roomReady })
 
   const isHost =
-      Boolean(user?._id && hostId) &&
-      String(user._id) === String(hostId);
+      Boolean(user?.id && hostId) &&
+      String(user.id) === String(hostId);
 
   const handleleaveRoom =  () => {
     navigate('/', {replace: true})

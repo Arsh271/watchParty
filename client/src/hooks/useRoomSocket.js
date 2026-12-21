@@ -25,12 +25,17 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
 
             socket.emit("join-room",roomCode, (response) => {
                 console.log("Join room response:", response)
-                handleNotifications("success",response)
+                if (!response?.success) {
+                    handleNotifications("error", response);
+                    return;
+                }
+
+                handleNotifications("success", response);
             })
         }
 
         const handleRoomState = (data) => {
-            setPlaybackState(data.playback)
+            setPlaybackState(data.playbackState)
             setHostId(data.hostId)
         }
 
@@ -56,31 +61,45 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
         socket.on("connect",handleConnect)
         socket.on("connect_error",handleConnectError)
         socket.on("room-state",handleRoomState)
-        socket.on("playback-state",handlePlaybackState)
-        socket.connect()
+        socket.on("playback-update",handlePlaybackState)
+
+        if (socket.connected) {
+            handleConnect();
+        } else {
+            socket.connect()
+        }
 
         return () => {
             socket.off("connect",handleConnect)
             socket.off("connect_error",handleConnectError)
             socket.off("user-joined",handleNewUser)
             socket.off("room-state",handleRoomState)
-            socket.off("playback-state",handlePlaybackState)
+            socket.off("playback-update",handlePlaybackState)
 
             if(socket.connected){
-                socket.emit("leave-room",roomCode)
-                socket.disconnect()
+                socket.emit("leave-room",roomCode, (response) => {
+                    if (response?.success) {
+                        socket.disconnect()
+                    }
+                })
             }
         }
     },[roomCode, accessToken, enabled])
+
+    useEffect(() => {
+        setPlaybackState(null);
+        setHostId(null);
+    }, [roomCode, accessToken, enabled]);
 
     const emitPlaybackAction = useCallback(
       (action) => {
 
         if(!socket.connected){
             toast.error("Not connected to a room")
+            return ;
         }
 
-        socket.emit("playback-update",{roomCode, ...action}, (response) => {
+        socket.emit("playback-action",action, (response) => {
 
             if(!response.success){
                 toast.error(response.message)
@@ -89,7 +108,7 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
         })
         
       },
-      [roomCode],
+      [],
     )
 
     return {

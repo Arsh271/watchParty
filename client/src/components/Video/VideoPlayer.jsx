@@ -31,15 +31,43 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
         };
     },[])
 
+    useEffect(() => {
+        const video = videoRef.current;
+        if (!video || !playbackState) return;
+
+        if (Number.isFinite(playbackState.currentTime)) {
+            video.currentTime = playbackState.currentTime;
+            setCurrentTime(playbackState.currentTime);
+        }
+
+        if (playbackState.isPlaying) {
+            video.play().catch(() => {});
+            setIsPlaying(true);
+        } else if (!playbackState.isPlaying) {
+            video.pause();
+            setIsPlaying(false);
+        }
+    },[playbackState])
+
     const handlePlayPause = () => {
         if(!isHost) return;
 
         onPlaybackAction({
             action: isPlaying ? "pause" : "play",
-            currentTime: videoRef.current.currenTime
+            currentTime: videoRef.current.currentTime,
+            sentAt: Date.now(),
+            isPlaying: !isPlaying
         })
 
+        if(!isPlaying){
+            videoRef.current.play()
+        }
+        if(isPlaying){
+            videoRef.current.pause()
+        }
+
         setIsPlaying(!isPlaying)
+        
     }
 
     const handleSeek = (e) => {
@@ -47,9 +75,20 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
 
         const newTime = Number(e.target.value)
 
+        if(!Number.isFinite(newTime))return
+
+        const video = videoRef.current
+
+        if(video){
+            video.currentTime = newTime
+            setCurrentTime(newTime)
+        }
+
         onPlaybackAction({
             action: "seek",
-            currentTime: newTime
+            currentTime: newTime,
+            sentAt: Date.now(),
+            isPlaying
         })
         
     }
