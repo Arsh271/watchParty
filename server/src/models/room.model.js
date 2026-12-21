@@ -12,10 +12,6 @@ const roomSchema = new mongoose.Schema({
         ref: "User",
         required: true,
     },
-    members:[{
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-    }],
     status:{
         type: String,
         enum: ["active", "closed"],
@@ -32,6 +28,26 @@ const roomSchema = new mongoose.Schema({
             required: true,
             trim: true,
         }
+    },
+    playbackState: {
+        action:{
+            type: String,
+            enum: ["idle", "play", "pause", "seek"],
+            default: "idle",
+        },
+        currentTime:{
+            type: Number,
+            min: 0,
+            default: 0,
+        },
+        updatedAt:{
+            type: Date,
+            default: Date.now,
+        },
+        isPlaying:{
+            type: Boolean,
+            default: false,
+        },
     },
     closedAt:{
         type: Date,
