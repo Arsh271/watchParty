@@ -35,19 +35,38 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
         const video = videoRef.current;
         if (!video || !playbackState) return;
 
-        if (Number.isFinite(playbackState.currentTime)) {
-            video.currentTime = playbackState.currentTime;
-            setCurrentTime(playbackState.currentTime);
-        }
+      
 
         if (playbackState.isPlaying) {
-            video.play().catch(() => {});
-            setIsPlaying(true);
+            video.play()
+            .then(() => {
+                setIsPlaying(true);
+            })
+            .catch((err) => {
+                console.log(err)
+                toast.error("Unable to play video. Please try again.");
+            });
         } else if (!playbackState.isPlaying) {
             video.pause();
             setIsPlaying(false);
         }
-    },[playbackState])
+
+        if(playbackState.action === "seek"){
+            if(Number.isFinite(playbackState.currentTime) && Number.isFinite(playbackState.sentAt)){
+                let elapsedSeconds = 0
+
+                if(playbackState.isPlaying){
+                    elapsedSeconds = (Date.now() - playbackState.sentAt)/1000
+                }
+                const CalculatedTime = playbackState.currentTime + elapsedSeconds
+
+                const newTime = Number.isFinite(duration) && duration > 0 ? Math.min(CalculatedTime, duration) : CalculatedTime
+                setCurrentTime(newTime)
+                video.currentTime = newTime
+            }
+        }
+
+    },[playbackState,duration])
 
     const handlePlayPause = () => {
         if(!isHost) return;

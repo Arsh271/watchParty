@@ -229,7 +229,7 @@ export const initializeSocket = async (httpServer) => {
                     await room.save();
                     const sentAt = Date.now()
 
-                    socket.to(socket.data.roomCode).emit("playback-update", {...playbackState, sentAt});
+                    socket.to(socket.data.roomCode).emit("playback-update", {...playbackState, sentAt, action: data.action});
 
                     callback?.({success: true, message: "Playback synchronized successfully."})
                     
