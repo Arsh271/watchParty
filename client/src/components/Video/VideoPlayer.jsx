@@ -35,9 +35,32 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
         const video = videoRef.current;
         if (!video || !playbackState) return;
 
+        if(Number.isFinite(playbackState.currentTime)){
+            let elapsedSeconds = 0
+
+            const timestamp = Number.isFinite(playbackState.sentAt)
+                    ? playbackState.sentAt
+                    : new Date(playbackState.updatedAt).getTime();
+
+            if(!Number.isFinite(timestamp)) return;
+
+            if(playbackState.isPlaying){
+                elapsedSeconds =Math.max(0,(Date.now() - timestamp)/1000)
+            }
+
+
+            const CalculatedTime = playbackState.currentTime + elapsedSeconds
+
+            const newTime = Number.isFinite(duration) && duration > 0 ? Math.min(CalculatedTime, duration) : CalculatedTime
+
+            if(Math.abs(video.currentTime - newTime) > 0.5){
+                video.currentTime = newTime
+            }
+            setCurrentTime(newTime)
+        }
       
 
-        if (playbackState.isPlaying) {
+        if (playbackState.isPlaying && video.paused) {
             video.play()
             .then(() => {
                 setIsPlaying(true);
@@ -46,25 +69,12 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
                 console.log(err)
                 toast.error("Unable to play video. Please try again.");
             });
-        } else if (!playbackState.isPlaying) {
+        } else if (!playbackState.isPlaying && !video.paused) {
             video.pause();
             setIsPlaying(false);
         }
 
-        if(playbackState.action === "seek"){
-            if(Number.isFinite(playbackState.currentTime) && Number.isFinite(playbackState.sentAt)){
-                let elapsedSeconds = 0
-
-                if(playbackState.isPlaying){
-                    elapsedSeconds = (Date.now() - playbackState.sentAt)/1000
-                }
-                const CalculatedTime = playbackState.currentTime + elapsedSeconds
-
-                const newTime = Number.isFinite(duration) && duration > 0 ? Math.min(CalculatedTime, duration) : CalculatedTime
-                setCurrentTime(newTime)
-                video.currentTime = newTime
-            }
-        }
+        
 
     },[playbackState,duration])
 
@@ -103,14 +113,26 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
             setCurrentTime(newTime)
         }
 
+    }
+
+    const commitSeek = (e) => {
+        if (!isHost) return;
+
+        const video = videoRef.current;
+        if (!video) return;
+
+        const finalTime = Number(e.currentTarget.value);
+
+        if (!Number.isFinite(finalTime)) return;
+
+        video.currentTime = finalTime;
+
         onPlaybackAction({
             action: "seek",
-            currentTime: newTime,
-            sentAt: Date.now(),
-            isPlaying
-        })
-        
-    }
+            currentTime: finalTime,
+            isPlaying: !video.paused
+        });
+    };
 
 
     const formatTime = (time) => {
@@ -142,6 +164,7 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
                     step="0.1"
                     value={Math.min(currentTime, duration || 0)}
                     onChange={handleSeek}
+                    onPointerUp={commitSeek}
                     disabled={!isHost || !duration}
                     className="w-full"
                 />
@@ -154,7 +177,7 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
 
                     <button
                         onClick={handlePlayPause}
-                        disabled={!isHost}
+                        disabled={!isHost || !duration}
                         className="px-4 py-2 bg-white text-black rounded-lg disabled:opacity-50"
                     >
                         {isPlaying ? "Pause" : "Play"}
