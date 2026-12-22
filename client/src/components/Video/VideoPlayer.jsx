@@ -79,26 +79,37 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
     },[playbackState,duration])
 
     const handlePlayPause = () => {
-        if(!isHost) return;
+        const video = videoRef.current;
 
-        onPlaybackAction({
-            action: isPlaying ? "pause" : "play",
-            currentTime: videoRef.current.currentTime,
-            sentAt: Date.now(),
-            isPlaying: !isPlaying
-        })
+        if (!isHost || !video) return;
 
-        if(!isPlaying){
-            videoRef.current.play()
+        if (video.paused) {
+            video.play()
+                .then(() => {
+                    setIsPlaying(true);
+
+                    onPlaybackAction({
+                        action: "play",
+                        currentTime: video.currentTime,
+                        isPlaying: true
+                    });
+                })
+                .catch((err) => {
+                    console.error("Playback failed:", err);
+                    toast.error("Unable to play video.");
+                });
+
+        } else {
+            video.pause();
+            setIsPlaying(false);
+
+            onPlaybackAction({
+                action: "pause",
+                currentTime: video.currentTime,
+                isPlaying: false
+            });
         }
-        if(isPlaying){
-            videoRef.current.pause()
-        }
-
-        setIsPlaying(!isPlaying)
-        
-    }
-
+    };
     const handleSeek = (e) => {
         if(!isHost) return;
 
