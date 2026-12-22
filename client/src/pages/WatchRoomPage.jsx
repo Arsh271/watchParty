@@ -8,6 +8,7 @@ import { useAuthContext } from '../context/AuthContext.jsx';
 import { Slide, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import VideoPlayer from '../components/Video/VideoPlayer.jsx';
+import ChatBox from '../components/Chat/ChatBox.jsx';
 
 export function WatchRoomPage() {
   const {roomCode} = useParams()
@@ -221,109 +222,7 @@ export function WatchRoomPage() {
           </section>
 
           {/* RIGHT: Live Room Chat */}
-          <aside
-            className="lg:col-span-4 bg-white border border-[#e2e2e2] rounded-[16px] flex flex-col h-[520px] lg:h-[620px] overflow-hidden"
-            aria-labelledby="room-chat-heading"
-          >
-            <div className="px-5 py-4 border-b border-[#efefef] flex items-center justify-between gap-3">
-              <div>
-                <h2
-                  id="room-chat-heading"
-                  className="font-display [font-feature-settings:'ss01'_1] text-[20px] font-bold leading-[28px] text-black m-0"
-                >
-                  Room chat
-                </h2>
-                <p className="text-[12px] font-normal leading-[20px] text-[#5e5e5e] m-0">
-                  WatchParty Room
-                </p>
-              </div>
-              <span className="text-[14px] font-medium leading-[16px] px-3 py-1.5 rounded-[999px] bg-[#efefef] text-black">
-                3 online
-              </span>
-            </div>
-
-            {/* Message Feed */}
-            <div
-              role="log"
-              aria-live="polite"
-              aria-label="Room chat messages"
-              className="flex-1 overflow-y-auto p-4 flex flex-col gap-3 bg-white"
-            >
-              <div className="flex justify-center my-1">
-                <span className="text-[12px] font-normal leading-[20px] text-[#5e5e5e] bg-[#f3f3f3] px-3 py-1 rounded-[999px] text-center">
-                  Room {roomCode} is ready. Share the code to watch together.
-                </span>
-              </div>
-
-              <div className="flex items-end gap-2.5 flex-row">
-                <span
-                  aria-hidden="true"
-                  className="w-8 h-8 rounded-full text-[12px] font-medium inline-flex items-center justify-center shrink-0 bg-[#efefef] text-black"
-                >
-                  AL
-                </span>
-                <div className="max-w-[78%] rounded-[16px] px-3.5 py-2.5 bg-[#efefef] text-black">
-                  <div className="flex items-baseline justify-between gap-3 mb-0.5">
-                    <span className="text-[12px] leading-[20px] font-medium text-[#5e5e5e]">
-                      Alex
-                    </span>
-                    <span className="text-[12px] font-normal leading-[20px] text-[#5e5e5e]">
-                      08:14 PM
-                    </span>
-                  </div>
-                  <p className="text-[14px] font-normal leading-[20px] m-0 break-words">
-                    Synced up and ready whenever you hit play.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-end gap-2.5 flex-row-reverse">
-                <span
-                  aria-hidden="true"
-                  className="w-8 h-8 rounded-full text-[12px] font-medium inline-flex items-center justify-center shrink-0 bg-black text-white"
-                >
-                  YO
-                </span>
-                <div className="max-w-[78%] rounded-[16px] px-3.5 py-2.5 bg-black text-white">
-                  <div className="flex items-baseline justify-between gap-3 mb-0.5">
-                    <span className="text-[12px] leading-[20px] font-medium text-[#afafaf]">
-                      You
-                    </span>
-                    <span className="text-[12px] font-normal leading-[20px] text-[#afafaf]">
-                      08:15 PM
-                    </span>
-                  </div>
-                  <p className="text-[14px] font-normal leading-[20px] m-0 break-words">
-                    Starting the stream in 5 seconds.
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            {/* Chat Composer */}
-            <form className="p-3 border-t border-[#efefef] bg-white flex items-end gap-2">
-              <label htmlFor="room-chat-input" className="sr-only">
-                Message room
-              </label>
-              <div className="flex items-center gap-3 bg-[#efefef] rounded-[8px] px-3.5 py-2 flex-1 min-h-[44px] border-2 border-transparent transition-colors focus-within:bg-white focus-within:border-black">
-                <textarea
-                  id="room-chat-input"
-                  name="message"
-                  rows={1}
-                  maxLength={1000}
-                  placeholder="Write a message..."
-                  enterKeyHint="send"
-                  className="w-full bg-transparent border-0 outline-none text-[max(1rem,1em)] text-black placeholder:text-[#5e5e5e] resize-none leading-6 max-h-24"
-                />
-              </div>
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-[999px] bg-black text-white text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#282828] active:bg-[#4b4b4b] shrink-0"
-              >
-                Send
-              </button>
-            </form>
-          </aside>
+          <ChatBox roomCode={roomCode}/>
         </div>
       </main>
     </div>

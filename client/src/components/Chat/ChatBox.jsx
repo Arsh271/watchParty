@@ -1,0 +1,21 @@
+
+import ChatHeader from "./ChatHeader";
+import MessageList from "./MessageList";
+import MessageInput from "./MessageInput";
+
+const ChatBox = ({ roomCode }) => {
+    return (
+        <aside
+            className="lg:col-span-4 bg-white border border-[#e2e2e2] rounded-[16px] flex flex-col h-[520px] lg:h-[620px] overflow-hidden"
+            aria-labelledby="room-chat-heading"
+        >
+            <ChatHeader />
+
+            <MessageList roomCode={roomCode} />
+
+            <MessageInput />
+        </aside>
+    );
+};
+
+export default ChatBox;
