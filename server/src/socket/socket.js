@@ -1,8 +1,8 @@
 import {Server} from "socket.io";
 import Room from "../models/room.model.js";
 import User from "../models/user.model.js"
-import chatMessage from "../models/chatMessage.model.js"
 import { authenticateSocket } from "../middlewares/socketAuth.middleware.js";
+import { randomUUID } from "crypto";
 
 export const initializeSocket = async (httpServer) => {
 
@@ -78,9 +78,15 @@ export const initializeSocket = async (httpServer) => {
                 try{
 
                     const roomCode = socket.data.roomCode;
+
+                    if(typeof message !== "string"){
+                        return callback?.({
+                            success: false,
+                            message: "message need to be string."
+                        })
+                    }
+
                     const message = payload?.message?.trim();
-                    console.log(message)
-                    console.log(roomCode)
 
                     if(!roomCode || !message){
                         return callback?.({
@@ -88,6 +94,7 @@ export const initializeSocket = async (httpServer) => {
                             message: "Room code and message are required"
                         })
                     }
+
 
                     if(message.length > 1000){
                         return callback?.({
@@ -97,7 +104,7 @@ export const initializeSocket = async (httpServer) => {
                     }
 
                     if(!socket.rooms.has(roomCode)){
-                        callback?.({
+                        return callback?.({
                             success: false,
                             message: "Join the room again for sending the message!!"
                         })
@@ -109,7 +116,7 @@ export const initializeSocket = async (httpServer) => {
                     }).select("_id")
 
                     if(!room){
-                        callback?.({
+                        return callback?.({
                             success: false,
                             message: "room not found"
                         })
@@ -125,23 +132,23 @@ export const initializeSocket = async (httpServer) => {
                         })
                     }
 
-                    const savedMessage = await chatMessage.create({
+                    const savedMessage ={
                         roomId: room._id,
                         senderId: user._id,
                         senderName: user.username,
                         message
-                    });
+                    };
 
                     const messageForClients = {
-                        _id : savedMessage._id,
+                        _id: randomUUID(),
                         roomCode,
                         senderId: user._id,
                         senderName: user.username,
                         message: savedMessage.message,
-                        createdAt: savedMessage.createdAt
+                        createdAt: Date.now()
                     }
 
-                    io.to(roomCode).emit("new-message",messageForClients)
+                    socket.to(roomCode).emit("new-message",messageForClients)
 
                     callback?.({
                         success: true,
