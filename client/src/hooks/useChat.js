@@ -3,7 +3,7 @@ import { useEffect ,useCallback ,useState } from "react"
 import { toast } from "react-toastify"
 
 
-export const useChat = ({enabled}) => {
+export const useChat = ({enabled,roomCode}) => {
 
     //Not only storing the content but also the userName n all stuffs...
 
@@ -73,6 +73,10 @@ export const useChat = ({enabled}) => {
         () => {
             setMessages([])
         },[])
+
+    useEffect(() => {
+        setMessages([])
+    },[roomCode])
 
     return {
         messages,
