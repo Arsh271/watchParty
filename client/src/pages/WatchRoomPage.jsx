@@ -199,7 +199,7 @@ export function WatchRoomPage() {
           </section>
 
           {/* RIGHT: Live Room Chat */}
-          <ChatBox roomCode={roomCode} messages={messages} userId={user.id}/>
+          <ChatBox roomCode={roomCode} messages={messages} userId={user.id} userName={user.name} onSend={sendMessage} />
         </div>
       </main>
     </div>

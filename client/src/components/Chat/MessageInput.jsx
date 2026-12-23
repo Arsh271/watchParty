@@ -1,7 +1,35 @@
+import { useState } from "react";
+const MessageInput = ({ userName,userId, onSend, roomCode}) => {
 
-const MessageInput = () => {
+    const [message, setMessage] = useState("")
+
+    const sendMessage = (e) => {
+        e.preventDefault();
+
+        const trimmedMessage = message.trim();
+
+        if(!trimmedMessage){
+            return;
+        }
+
+        const payload = {
+            _id: crypto.randomUUID(),
+            senderId: userId,
+            senderName: userName,
+            message: trimmedMessage,
+            createdAt: new Date().toISOString(),
+            roomCode,
+            status: "pending"
+        }
+
+        onSend(payload)
+
+        setMessage("")
+    }
     return (
-        <form className="p-3 border-t border-[#efefef] bg-white flex items-end gap-2">
+        <form 
+        onSubmit={sendMessage}
+        className="p-3 border-t border-[#efefef] bg-white flex items-end gap-2">
             <label htmlFor="room-chat-input" className="sr-only">
                 Message room
             </label>
@@ -13,6 +41,13 @@ const MessageInput = () => {
                     maxLength={1000}
                     placeholder="Write a message..."
                     enterKeyHint="send"
+                    onKeyDown={(e) => {
+                        if(e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing){
+                            sendMessage(e);
+                        }
+                    }}
+                    value={message}
+                    onChange={(e) => setMessage(e.target.value)}
                     className="w-full bg-transparent border-0 outline-none text-[max(1rem,1em)] text-black placeholder:text-[#5e5e5e] resize-none leading-6 max-h-24"
                 />
             </div>

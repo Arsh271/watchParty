@@ -1,5 +1,16 @@
 
 const SenderMessage = ({message}) => {
+    const getMessageStatus = () => {
+        if(message.status === "pending"){
+            return "sending"
+        }
+
+        if(message.status === "sent"){
+            return ""
+        }
+
+        return "X"
+    }
   return (
     <div className="flex items-end gap-2.5 flex-row-reverse">
                 <span
