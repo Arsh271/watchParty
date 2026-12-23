@@ -8,6 +8,7 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
     const [playbackState, setPlaybackState] = useState(null)
     const [hostId, setHostId] = useState(null)
     const [isJoined, setIsJoined] = useState(false)
+    const [onlineUsers, setonlineUsers] = useState(0)
 
     useEffect(() => {
 
@@ -69,6 +70,10 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
             handleNotifications("info",response)
         }
 
+        const handleRoomUserCount = (data) => {
+            setonlineUsers(data.onlineUsers)
+        }
+
         socket.on("user-joined",handleNewUser)
 
 
@@ -78,6 +83,7 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
         socket.on("playback-update",handlePlaybackState)
         socket.on("disconnect",handleDisconnect)
         socket.on("user-left", handleUserLeft)
+        socket.on("room-user-count",handleRoomUserCount)
 
 
         if (socket.connected) {
@@ -133,7 +139,8 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
         hostId,
         playbackState,
         emitPlaybackAction,
-        isJoined
+        isJoined,
+        onlineUsers
     }
     
 

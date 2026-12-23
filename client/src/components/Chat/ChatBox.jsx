@@ -3,13 +3,13 @@ import ChatHeader from "./ChatHeader";
 import MessageList from "./MessageList";
 import MessageInput from "./MessageInput";
 
-const ChatBox = ({ roomCode,messages, userId, userName, onSend }) => {
+const ChatBox = ({ roomCode,messages, userId, userName, onSend, onlineUsers }) => {
     return (
         <aside
             className="lg:col-span-4 bg-white border border-[#e2e2e2] rounded-[16px] flex flex-col h-[520px] lg:h-[620px] overflow-hidden"
             aria-labelledby="room-chat-heading"
         >
-            <ChatHeader />
+            <ChatHeader onlineUsers={onlineUsers} />
 
             <MessageList roomCode={roomCode} messages={messages} userId={userId} />
 

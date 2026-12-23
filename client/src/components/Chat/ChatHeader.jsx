@@ -1,5 +1,5 @@
 
-const ChatHeader = () => {
+const ChatHeader = ({onlineUsers}) => {
   return (
     <div className="px-5 py-4 border-b border-[#efefef] flex items-center justify-between gap-3">
             <div>
@@ -13,7 +13,7 @@ const ChatHeader = () => {
                 </p>
             </div>
             <span className="text-[14px] font-medium leading-[16px] px-3 py-1.5 rounded-[999px] bg-[#efefef] text-black">
-                3 online
+                {onlineUsers} online
             </span>
         </div>
   )

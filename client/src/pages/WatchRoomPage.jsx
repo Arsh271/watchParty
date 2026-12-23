@@ -73,7 +73,7 @@ export function WatchRoomPage() {
       setCopied(false)
     }
   }
-  const { hostId,playbackState, emitPlaybackAction, isJoined} = useRoomSocket({roomCode,accessToken,enabled: roomReady })
+  const { hostId,playbackState, emitPlaybackAction, isJoined, onlineUsers} = useRoomSocket({roomCode,accessToken,enabled: roomReady })
   const {messages, sendMessage, clearMessages} = useChat({enabled: isJoined, roomCode})
 
   const isHost =
@@ -192,14 +192,14 @@ export function WatchRoomPage() {
                   </p>
                 </div>
                 <span className="text-[14px] font-medium leading-[16px] text-black bg-white px-3.5 py-2 rounded-[999px] shrink-0 self-start sm:self-center">
-                  Live: 3 people
+                  Live: {onlineUsers} people
                 </span>
               </div>
             </div>
           </section>
 
           {/* RIGHT: Live Room Chat */}
-          <ChatBox roomCode={roomCode} messages={messages} userId={user.id} userName={user.name} onSend={sendMessage} />
+          <ChatBox roomCode={roomCode} messages={messages} userId={user.id} userName={user.name} onSend={sendMessage} onlineUsers={onlineUsers} />
         </div>
       </main>
     </div>

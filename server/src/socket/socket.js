@@ -14,6 +14,11 @@ export const initializeSocket = async (httpServer) => {
         })
 
         io.use(authenticateSocket);
+        
+                    
+        const getRoomUserCount = (roomCode) => {
+            return io.sockets.adapter.rooms.get(roomCode)?.size || 0
+        }
 
         io.on("connection",(socket) => {
 
@@ -49,6 +54,10 @@ export const initializeSocket = async (httpServer) => {
 
                     await socket.join(normalizedRoomCode);
                     socket.data.roomCode = normalizedRoomCode;
+
+
+                    const onlineUsers = getRoomUserCount(normalizedRoomCode)
+                    io.to(normalizedRoomCode).emit("room-user-count",{onlineUsers})
 
                     socket.emit("room-state", {
                         roomCode: normalizedRoomCode,
@@ -177,6 +186,8 @@ export const initializeSocket = async (httpServer) => {
 
                     await socket.leave(normalizedRoomCode);
                     socket.data.roomCode = null
+                    const onlineUsers = getRoomUserCount(normalizedRoomCode)
+                    io.to(normalizedRoomCode).emit("room-user-count",{onlineUsers})
 
                     socket.to(normalizedRoomCode).emit("user-left", {
                         message: "Someone left the room.",
@@ -261,6 +272,14 @@ export const initializeSocket = async (httpServer) => {
                         socketId: socket.id,
                         message: "Someone got disconnected."
                     })
+
+                    setTimeout(() => {
+                        const onlineUsers = getRoomUserCount(roomCode);
+
+                        io.to(roomCode).emit("room-user-count", {
+                            onlineUsers
+                        });
+                    }, 0);
             })
 
             socket.on("disconnect", (reason) => {
