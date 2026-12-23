@@ -65,6 +65,10 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
             setIsJoined(false)
         }
 
+        const handleUserLeft = (response) => {
+            handleNotifications("info",response)
+        }
+
         socket.on("user-joined",handleNewUser)
 
 
@@ -73,6 +77,8 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
         socket.on("room-state",handleRoomState)
         socket.on("playback-update",handlePlaybackState)
         socket.on("disconnect",handleDisconnect)
+        socket.on("user-left", handleUserLeft)
+
 
         if (socket.connected) {
             handleConnect();
@@ -87,6 +93,7 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
             socket.off("room-state",handleRoomState)
             socket.off("playback-update",handlePlaybackState)
             socket.off("disconnect",handleDisconnect)
+            socket.off("user-left",handleUserLeft)
             setIsJoined(false)
 
             if(socket.connected){

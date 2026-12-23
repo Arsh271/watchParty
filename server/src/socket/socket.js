@@ -176,9 +176,10 @@ export const initializeSocket = async (httpServer) => {
                     const normalizedRoomCode = roomCode.trim().toUpperCase();
 
                     await socket.leave(normalizedRoomCode);
+                    socket.data.roomCode = null
 
                     socket.to(normalizedRoomCode).emit("user-left", {
-                        message: "A user has left the room",
+                        message: "Someone left the room.",
                         socketId: socket.id,
                     })
 
@@ -250,13 +251,15 @@ export const initializeSocket = async (httpServer) => {
 
                     const roomCode = socket.data.roomCode;
 
+
                     if(!roomCode){
                         return ;
                     }
 
                     socket.to(roomCode).emit("user-left",{
                         userId: socket.data.user._id,
-                        socketId: socket.id
+                        socketId: socket.id,
+                        message: "Someone got disconnected."
                     })
             })
 
