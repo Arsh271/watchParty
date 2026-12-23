@@ -7,6 +7,7 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
 
     const [playbackState, setPlaybackState] = useState(null)
     const [hostId, setHostId] = useState(null)
+    const [isJoined, setIsJoined] = useState(false)
 
     useEffect(() => {
 
@@ -26,9 +27,13 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
             socket.emit("join-room",roomCode, (response) => {
                 console.log("Join room response:", response)
                 if (!response?.success) {
+                    setIsJoined(false)
+                    socket.disconnect()
                     handleNotifications("error", response);
                     return;
                 }
+
+                setIsJoined(true)
 
                 handleNotifications("success", response);
             })
@@ -44,6 +49,7 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
         }
 
         const handleConnectError = (err) => {
+            setIsJoined(false)
             console.log("Socket connection Error: ",err.message)
         }
 
@@ -55,6 +61,10 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
             handleNotifications("info",response)
         }
 
+        const handleDisconnect = () => {
+            setIsJoined(false)
+        }
+
         socket.on("user-joined",handleNewUser)
 
 
@@ -62,6 +72,7 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
         socket.on("connect_error",handleConnectError)
         socket.on("room-state",handleRoomState)
         socket.on("playback-update",handlePlaybackState)
+        socket.on("disconnect",handleDisconnect)
 
         if (socket.connected) {
             handleConnect();
@@ -75,12 +86,12 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
             socket.off("user-joined",handleNewUser)
             socket.off("room-state",handleRoomState)
             socket.off("playback-update",handlePlaybackState)
+            socket.off("disconnect",handleDisconnect)
+            setIsJoined(false)
 
             if(socket.connected){
-                socket.emit("leave-room",roomCode, (response) => {
-                    if (response?.success) {
+                socket.timeout(3000).emit("leave-room",roomCode, () => {
                         socket.disconnect()
-                    }
                 })
             }
         }
@@ -114,7 +125,8 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
     return {
         hostId,
         playbackState,
-        emitPlaybackAction
+        emitPlaybackAction,
+        isJoined
     }
     
 
