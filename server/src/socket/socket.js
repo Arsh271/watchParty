@@ -79,7 +79,7 @@ export const initializeSocket = async (httpServer) => {
 
                     const roomCode = socket.data.roomCode;
 
-                    if(typeof message !== "string"){
+                    if(typeof payload.message !== "string"){
                         return callback?.({
                             success: false,
                             message: "message need to be string."
