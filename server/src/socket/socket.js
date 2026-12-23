@@ -145,7 +145,7 @@ export const initializeSocket = async (httpServer) => {
                         senderId: user._id,
                         senderName: user.username,
                         message: savedMessage.message,
-                        createdAt: Date.now()
+                        createdAt: new Date()
                     }
 
                     socket.to(roomCode).emit("new-message",messageForClients)

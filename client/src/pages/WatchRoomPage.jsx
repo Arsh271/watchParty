@@ -9,6 +9,7 @@ import { Slide, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import VideoPlayer from '../components/Video/VideoPlayer.jsx';
 import ChatBox from '../components/Chat/ChatBox.jsx';
+import { useChat } from '../hooks/useChat.js';
 
 export function WatchRoomPage() {
   const {roomCode} = useParams()
@@ -72,7 +73,8 @@ export function WatchRoomPage() {
       setCopied(false)
     }
   }
-  const { hostId,playbackState, emitPlaybackAction} = useRoomSocket({roomCode,accessToken,enabled: roomReady })
+  const { hostId,playbackState, emitPlaybackAction, isJoined} = useRoomSocket({roomCode,accessToken,enabled: roomReady })
+  const {messages, sendMessage, clearMessages} = useChat({enabled: isJoined, roomCode})
 
   const isHost =
       Boolean(user?.id && hostId) &&
@@ -175,32 +177,7 @@ export function WatchRoomPage() {
 
             {/* Playback & Room Info Card */}
             <div className="bg-[#efefef] rounded-[16px] p-4 sm:p-5 flex flex-col gap-4">
-              {/* <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-5 py-3 rounded-[999px] bg-black text-white text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#282828] active:bg-[#4b4b4b]"
-                  >
-                    Play
-                  </button>
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-3 rounded-[999px] bg-white text-black text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#efefef] active:bg-[#e2e2e2]"
-                  >
-                    -10s
-                  </button>
-                  <button
-                    type="button"
-                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-3 rounded-[999px] bg-white text-black text-[16px] font-medium leading-[20px] border-0 cursor-pointer transition-colors hover:bg-[#efefef] active:bg-[#e2e2e2]"
-                  >
-                    +10s
-                  </button>
-                </div>
-
-                <div className="text-[14px] font-medium leading-[16px] text-black tabular-nums bg-white px-4 py-2 rounded-[999px]">
-                  00:00 / 00:00
-                </div>
-              </div> */}
+              
 
               <div className="pt-3 border-t border-[#e2e2e2] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="min-w-0">
@@ -222,7 +199,7 @@ export function WatchRoomPage() {
           </section>
 
           {/* RIGHT: Live Room Chat */}
-          <ChatBox roomCode={roomCode}/>
+          <ChatBox roomCode={roomCode} messages={messages} userId={user.id}/>
         </div>
       </main>
     </div>
