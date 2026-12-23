@@ -28,7 +28,6 @@ router.post('/:roomCode/join',authenticateUser,joinRoom);
  * to get all messages in a room by room code
  */
 
-router.get('/:roomCode/messages')
 
 /**
  * @router DELETE /api/rooms/:roomCode
