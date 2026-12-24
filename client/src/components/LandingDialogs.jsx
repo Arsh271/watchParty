@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react'
-import { loginUser, registerUser } from '../services/authService.js'
+import { loginUser, registerUser, verifyOtp } from '../services/authService.js'
 
 export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess }) {
   const dialogRef = useRef(null)
   const isSigningUp = mode === 'signup'
   const [errorMessage, setErrorMessage] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [step, setStep] = useState('credentials')
+  const [pendingEmail, setPendingEmail] = useState('')
 
   useEffect(() => {
     const dialog = dialogRef.current
@@ -28,9 +30,15 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
     )
 
     try {
-      const response = isSigningUp
-        ? await registerUser(credentials)
-        : await loginUser(credentials)
+
+      if(isSigningUp){
+        await registerUser(credentials)
+        setPendingEmail(credentials.email)
+        setStep('otp')
+        return;
+      }
+
+      const response =  await loginUser(credentials)
       const user = response.data?.data?.user
 
       if (!user?.accessToken) {
@@ -52,6 +60,37 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
     }
   }
 
+  const handleOtpSubmit = async (e) => {
+    e.preventDefault()
+    setErrorMessage('')
+    setIsSubmitting(true)
+
+    const {otp} = Object.fromEntries(
+      new FormData(e.currentTarget).entries()
+    )
+
+    try {
+
+      const response = verifyOtp({otp, email: pendingEmail})
+
+      const user = response.data.data.user
+
+      if(!user.accessToken){
+        setErrorMessage(response.data?.message || 'Email verification failed. Please try again.')
+        return;
+      }
+
+      onSuccess(user)
+    } catch (err) {
+
+      setErrorMessage(err.response?.data?.message || 'Invalid or Expired OTP. Please try again.')
+      
+    }finally{
+      setIsSubmitting(false)
+    }
+
+  }
+
   return (
     <dialog
       ref={dialogRef}
@@ -70,12 +109,16 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
             id="auth-dialog-title"
             className="font-display [font-feature-settings:'ss01'_1] text-[24px] font-bold leading-[32px] text-black m-0"
           >
-            {isSigningUp ? 'Sign up for WatchParty' : 'Log in to WatchParty'}
+            {step === 'otp' 
+            ? 'Verify your email' 
+            : isSigningUp ? 'Sign up for WatchParty' : 'Log in to WatchParty'}
           </h1>
           <p className="text-[14px] font-normal leading-[20px] text-[#5e5e5e] m-0 mt-1">
-            {isSigningUp
-              ? 'Create an account to host and join watch rooms.'
-              : 'Host rooms and manage your watch sessions.'}
+            { step === 'otp'
+              ? `We've sent a verification code to ${pendingEmail}`
+              : isSigningUp
+                ? 'Create an account to host and join watch rooms.'
+                : 'Host rooms and manage your watch sessions.'}
           </p>
         </div>
         <button
@@ -90,7 +133,58 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
         </button>
       </div>
 
-      <form 
+      {
+        step === 'otp' ? (
+          <form
+    onSubmit={handleOtpSubmit}
+    className="flex flex-col gap-4"
+  >
+    <div className="flex flex-col gap-1.5">
+      <label htmlFor="auth-otp">
+        Enter verification code
+      </label>
+
+      <input
+        id="auth-otp"
+        name="otp"
+        type="text"
+        inputMode="numeric"
+        autoComplete="one-time-code"
+        maxLength={6}
+        pattern="[0-9]{6}"
+        placeholder="Enter 6-digit OTP"
+        required
+        className="w-full bg-[#efefef] rounded-[8px] px-3.5 py-3 text-black outline-none"
+      />
+    </div>
+
+    <button
+      type="submit"
+      disabled={isSubmitting}
+      className="inline-flex items-center justify-center min-h-[44px] rounded-full bg-black text-white w-full"
+    >
+      {isSubmitting ? 'Verifying...' : 'Verify OTP'}
+    </button>
+
+    {errorMessage && (
+      <p role="alert" className="text-red-700 text-sm">
+        {errorMessage}
+      </p>
+    )}
+
+    <button
+      type="button"
+      onClick={() => {
+        setStep('credentials')
+        setErrorMessage('')
+      }}
+      className="text-sm underline"
+    >
+      Go back
+    </button>
+  </form>
+        ) :(
+          <form 
       className="flex flex-col gap-4"
       onSubmit={handleSubmit}
       >
@@ -176,6 +270,9 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
           </button>
         </div>
       </form>
+        )
+      }
+      
     </dialog>
   )
 }

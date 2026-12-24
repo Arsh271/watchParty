@@ -31,3 +31,7 @@ export const getCurrentUser = (accessToken) => {
         },
     })
 }
+
+export const verifyOtp = (data) => {
+    return api.post('/auth/verify-otp',data)
+}
