@@ -1,6 +1,5 @@
 import Redis from 'ioredis'
 import config from './config.js'
-import { error } from 'node:console'
 
 const redisClient = new Redis(config.REDIS_URL,{
     maxRetriesPerRequest: 3
