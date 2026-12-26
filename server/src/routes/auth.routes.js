@@ -2,58 +2,105 @@ import express from 'express'
 import User from '../models/user.model.js'
 import bcrypt from 'bcryptjs'
 import { generateTokens, verifyRefreshToken, verifyAccessToken } from '../utils/auth.utils.js'
+import { generateOTP, hashOtp } from '../utils/otp.utils.js'
+import { deletePendingRegistration, storePendingRegistration } from '../utils/redis.utils.js'
+import { sendVerificationEmail } from '../utils/email.utils.js'
 
 const router = express.Router()
 
 //register
 router.post('/register', async (req, res) => {
-    const { username, email, password } = req.body
 
-    let isUserExists = await User.findOne({ email });
-
-    if(isUserExists) {
-        return res.status(400).json({ message: "An account with this email already exists." });
-    }
-
-    isUserExists = await User.findOne({ username });
-
-    if(isUserExists) {
-        return res.status(400).json({ message: "This username is already taken." });
-    }
-
-    const passwordHash = await bcrypt.hash(password, 10);
-
-    const newUser = new User({
-        username,
-        email,
-        passwordHash
-    })
-
-    const {accessToken, refreshToken} = generateTokens({userId: newUser._id});
-    newUser.refreshToken = refreshToken;
-
-    await newUser.save();
-
-    res.cookie('refreshToken', refreshToken, {
-        httpOnly: true,
-        maxAge: 7 * 24 * 60 * 60 * 1000, 
-    });
-
-    return res.status(201).json({
-        message: "User registered successfully",
-        data: {
-            user: {
-                name: newUser.username,
-                email: newUser.email,
-                id: newUser._id,
-                accessToken,
-            }
+    try {
+        
+        let { username, email, password } = req.body
+    
+        if (!username || !email || !password) {
+    
+            return res.status(400).json({
+                message: 'Username, email and password are required.'
+            })
         }
+    
+        username = username.trim().toLowerCase();
+        email = email.trim().toLowerCase();
+    
+        if(username.length < 3 || username.length > 20 ){
+            return res.status(400).json({
+                message: 'username must be between 3 and 20 characters.'
+            })
+        }
+    
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    
+        if (!emailRegex.test(email)) {
+            return res.status(400).json({
+                message: 'Please provide a valid email address.'
+            })
+        }
+    
+        if (password.length < 8) {
+            return res.status(400).json({
+                message: 'Password must contain at least 8 characters.'
+            })
+        }
+    
+        const existingUser = await User.findOne({
+            $or: [{ email },{ username }]
+        })
+    
+        if (existingUser) {
+            return res.status(409).json({
+                message: existingUser.email === email
+                    ? 'An account with this email already exists.'
+                    : 'This username is already taken.'
+            })
+        }
+    
+        const passwordHash = await bcrypt.hash(password, 10);
+        const otp = generateOTP();
+        const otpHash = await hashOtp(otp);
+    
+        const data = {
+            username,
+            passwordHash,
+            otpHash
+        }
+    
+        await storePendingRegistration(email, data);
+    
+        try {
+    
+            await sendVerificationEmail(email,otp)
+            
+        } catch (err) {
+            await deletePendingRegistration(email)
 
-    });
+            throw err
+        }
+    
+    
+        return res.status(200).json({
+            message: "Verification email sent successfully. ",
+            data: {
+               email
+            }
+    
+        });
+    } catch (err) {
+
+        return res.status(500).json({
+            message: 'Unable to process registration. Please try again.'
+        })
+        
+    }
 
 
 
+})
+
+router.post('/verify-otp', async (req, res) => {
+    
 })
 
 //me route to get user details
