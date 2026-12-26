@@ -71,11 +71,11 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
 
     try {
 
-      const response = verifyOtp({otp, email: pendingEmail})
+      const response = await verifyOtp({otp, email: pendingEmail})
 
       const user = response.data.data.user
 
-      if(!user.accessToken){
+      if(!user?.accessToken){
         setErrorMessage(response.data?.message || 'Email verification failed. Please try again.')
         return;
       }
@@ -177,6 +177,7 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
       onClick={() => {
         setStep('credentials')
         setErrorMessage('')
+        setPendingEmail('')
       }}
       className="text-sm underline"
     >
@@ -197,6 +198,7 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
               <input
                 id="auth-username"
                 name="username"
+                required
                 type="text"
                 autoComplete="username"
                 placeholder="Choose a username"
@@ -214,6 +216,7 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
               id="auth-email"
               name="email"
               type="email"
+              required
               autoComplete="email"
               autoCorrect="off"
               autoCapitalize="none"
@@ -233,8 +236,10 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
               id="auth-password"
               name="password"
               type="password"
+              required
               autoComplete={isSigningUp ? 'new-password' : 'current-password'}
-              placeholder={isSigningUp ? 'At least 6 characters' : 'Your password'}
+              placeholder={isSigningUp ? 'At least 8 characters' : 'Your password'}
+              minLength={isSigningUp ? 8: undefined}
               className="w-full bg-transparent border-0 outline-none text-[max(1rem,1em)] leading-6 text-black placeholder:text-[#5e5e5e]"
             />
           </div>
@@ -263,6 +268,8 @@ export default function LandingDialogs({ mode, onClose, onModeChange, onSuccess 
             onClick={() => {
               setErrorMessage('')
               onModeChange(isSigningUp ? 'login' : 'signup')
+              setStep('credentials')
+              setPendingEmail('')
             }}
             className="text-[14px] font-medium leading-[16px] text-black underline bg-transparent border-0 cursor-pointer p-1"
           >

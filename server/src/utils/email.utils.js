@@ -33,10 +33,10 @@ export const sendVerificationEmail = async (email, otp) => {
             throw new Error('Unable to send Verification email.')
             
         }
+        return data
     } catch (err) {
         console.error('Email sending error',err.message)
     }
 
-    return data
 
 }
