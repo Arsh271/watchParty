@@ -8,6 +8,7 @@ const connectDB = async () => {
     }
     catch(err){
         console.error("Error connecting to MongoDB:", err.message);
+        throw err;
     }
 }
 
