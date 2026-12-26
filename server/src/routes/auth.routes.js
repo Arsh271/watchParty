@@ -2,9 +2,10 @@ import express from 'express'
 import User from '../models/user.model.js'
 import bcrypt from 'bcryptjs'
 import { generateTokens, verifyRefreshToken, verifyAccessToken } from '../utils/auth.utils.js'
-import { generateOTP, hashOtp } from '../utils/otp.utils.js'
-import { deletePendingRegistration, storePendingRegistration } from '../utils/redis.utils.js'
+import { generateOTP, hashOtp, verifyOtp } from '../utils/otp.utils.js'
+import { consumeVerifiedOtp, deletePendingRegistration, getPendingRegistration, incrementOtpAttempts, storePendingRegistration } from '../utils/redis.utils.js'
 import { sendVerificationEmail } from '../utils/email.utils.js'
+import config from '../config/config.js'
 
 const router = express.Router()
 
@@ -101,6 +102,127 @@ router.post('/register', async (req, res) => {
 
 router.post('/verify-otp', async (req, res) => {
     
+    try {
+
+        let {email, otp} = req.body
+
+        if(!email || !otp){
+            return res.status(400).json({
+                message: 'Email and OTP are required.'
+            })
+        }
+
+        if (typeof email !== 'string' || (typeof otp !== 'string' && typeof otp !== 'number')) {
+            return res.status(400).json({
+                message: 'Valid email and OTP are required.'
+            })
+        }
+
+        otp = otp?.toString()
+
+        email = email.trim().toLowerCase();
+
+        const otpRegex = /^\d{6}$/
+
+        if(!otpRegex.test(otp)){
+            return res.status(400).json({
+                message: ' Please enter a valid 6-digit OTP.'
+            })
+        }
+
+        const registration = await getPendingRegistration(email)
+
+        if(!registration){
+            return res.status(400).json({
+                message: 'Registration expired or not found.Please register again.'
+            })
+        }
+
+        if(Number(registration.attempts) >= 5){
+
+            return res.status(429).json({
+                message: 'Too many incorrect attempts. Please request a new OTP.'
+            })
+        }
+
+        const isValid = await verifyOtp(otp,registration.otpHash)
+
+        if(!isValid){
+            const attempts = await incrementOtpAttempts(email)
+
+            if(attempts === -1){
+                return res.status(400).json({
+                    message: 'Registration expired. Please register again.'
+                })
+            }
+
+            if(attempts >= 5){
+                return res.status(429).json({
+                    message: 'Too many incorrect attempts. Please request a new OTP.'
+                })
+            }
+
+            return res.status(400).json({
+                message: `Incorrect OTP. ${5 - attempts} remaining.`
+            })
+        }
+
+        const consumed = await consumeVerifiedOtp(email, registration.otpHash)
+
+        if(consumed !== 1){
+            return res.status(400).json({
+                message: 'OTP is no longer valid. Please request a new OTP.'
+            })
+        }
+
+        const newUser = await User.create({
+            username: registration.username,
+            email: email,
+            passwordHash: registration.passwordHash 
+        })
+
+        const {accessToken, refreshToken} = generateTokens({
+            userId: newUser._id
+        })
+
+        newUser.refreshToken = refreshToken
+        await newUser.save()
+
+        res.cookie('refreshToken', refreshToken, {
+            httpOnly: true,
+            maxAge: 7*24*60*60*1000,
+            sameSite: 'lax',
+            secure: config.NODE_ENV === 'production'
+        })
+
+
+        await deletePendingRegistration(email)
+
+        return res.status(201).json({
+            message: 'Email verified and registration successful.',
+            data: {
+                user: {
+                    name: newUser.username,
+                    email: newUser.email,
+                    id: newUser._id,
+                    accessToken
+                }
+
+            }
+        })
+
+
+
+        
+    } catch (err) {
+        console.error('OTP verification error:',err)
+        return res.status(500).json({
+            message: 'Unable to verify OTP. Please try again.'
+        })
+
+
+        
+    }
 })
 
 //me route to get user details
