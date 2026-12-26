@@ -1,7 +1,7 @@
 import axios from "axios";
 
 export const createApiClient = () => axios.create({
-    baseURL: "/api",
+    baseURL: import.meta.env.VITE_API_KEY || "/api",
     withCredentials: true,
 });
 
