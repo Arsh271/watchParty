@@ -191,8 +191,8 @@ router.post('/verify-otp', async (req, res) => {
         res.cookie('refreshToken', refreshToken, {
             httpOnly: true,
             maxAge: 7*24*60*60*1000,
-            sameSite: 'lax',
-            secure: config.NODE_ENV === 'production'
+            sameSite: config.NODE_ENV === "production" ? "none" : "lax",
+            secure: config.NODE_ENV === "production"
         })
 
 
@@ -288,8 +288,10 @@ router.post('/refresh-token', async (req, res) => {
 
         res.cookie('refreshToken', newRefreshToken, {
             httpOnly: true,
-            maxAge: 7 * 24 * 60 * 60 * 1000, 
-        });
+            maxAge: 7*24*60*60*1000,
+            sameSite: config.NODE_ENV === "production" ? "none" : "lax",
+            secure: config.NODE_ENV === "production"
+        })
 
         user.refreshToken = newRefreshToken;
         await user.save();
@@ -319,7 +321,6 @@ router.post('/logout', async (req, res) => {
         return res.status(401).json({ message: "Refresh token is missing. Please log in again." });
     }
 
-    console.log("Refresh Token:", refreshToken);
     
     try{
         const decoded = verifyRefreshToken(refreshToken);
@@ -332,7 +333,11 @@ router.post('/logout', async (req, res) => {
         user.refreshToken = null;
         await user.save();
 
-        res.clearCookie('refreshToken');
+        res.clearCookie('refreshToken', {
+            httpOnly: true,
+            sameSite: config.NODE_ENV === "production" ? "none" : "lax",
+            secure: config.NODE_ENV === "production"
+            });
         return res.status(200).json({ message: "Logged out successfully" });
 
     }catch(err){
@@ -360,9 +365,11 @@ router.post('/login', async (req, res) => {
     const {accessToken, refreshToken} = generateTokens({userId: user._id});
 
     res.cookie('refreshToken', refreshToken, {
-        httpOnly: true,
-        maxAge: 7 * 24 * 60 * 60 * 1000, 
-    });
+            httpOnly: true,
+            maxAge: 7*24*60*60*1000,
+            sameSite: config.NODE_ENV === "production" ? "none" : "lax",
+            secure: config.NODE_ENV === "production"
+        })
 
     user.refreshToken = refreshToken;
     await user.save();

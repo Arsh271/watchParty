@@ -3,13 +3,18 @@ import Room from "../models/room.model.js";
 import User from "../models/user.model.js"
 import { authenticateSocket } from "../middlewares/socketAuth.middleware.js";
 import { randomUUID } from "crypto";
+import config from "../config/config.js";
 
 export const initializeSocket = async (httpServer) => {
 
     try{
         const io = new Server(httpServer,{
             cors: {
-                origin: "http://localhost:5173",
+                origin: [
+                    "http://localhost:5173",
+                    config.CLIENT_URL
+                    ].filter(Boolean),
+                    credentials: true
             }
         })
 
@@ -293,10 +298,7 @@ export const initializeSocket = async (httpServer) => {
     }catch(err){
         console.error("Error initializing socket:", err);
 
-        callback?.({
-            success: false,
-            message: "Unable to join room. Please try again."
-        });
+        throw err;
     }
 
 
