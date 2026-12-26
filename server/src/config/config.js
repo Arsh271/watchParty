@@ -8,6 +8,8 @@ const config = {
   Refresh_Token_Secret: process.env.Refresh_Token_Secret,
   REDIS_URL: process.env.REDIS_URL,
   RESEND_API_KEY: process.env.RESEND_API_KEY,
+  NODE_ENV: process.env.NODE_ENV,
+  CLIENT_URL: process.env.CLIENT_URL,
 };
 
 export default config;
