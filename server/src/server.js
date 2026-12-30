@@ -15,7 +15,9 @@ const startServer = async () => {
 
     const httpServer = createServer(app);
 
-    await initializeSocket(httpServer);
+    const io = await initializeSocket(httpServer);
+
+    app.set("io",io);
 
 
     httpServer.listen(config.PORT, "0.0.0.0", () => {
