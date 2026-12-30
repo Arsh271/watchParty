@@ -24,7 +24,7 @@ export const createRoom = async (req, res) => {
         });
 
     } catch (err) {
-        res.status(500).json({ success: false ,message: "Internal server error" });
+        res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
 
@@ -36,7 +36,7 @@ export const joinRoom = async (req, res) => {
         const room = await Room.findOne({ roomCode });
 
         if (!room) {
-            return res.status(404).json({ success: false,message: "Room not found" });
+            return res.status(404).json({ success: false, message: "Room not found" });
         }
 
         res.status(200).json({
@@ -45,7 +45,7 @@ export const joinRoom = async (req, res) => {
             message: "Successfully joined the room"
         });
     } catch (err) {
-        res.status(500).json({ success: false ,message: "Internal server error" });
+        res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
 
@@ -56,7 +56,7 @@ export const getRoom = async (req, res) => {
         const room = await Room.findOne({ roomCode });
 
         if (!room) {
-            return res.status(404).json({ success: false ,message: "Room not found" });
+            return res.status(404).json({ success: false, message: "Room not found" });
         }
 
         res.status(200).json({
@@ -65,7 +65,7 @@ export const getRoom = async (req, res) => {
             message: "Room fetched successfully"
         });
     } catch (err) {
-        return res.status(500).json({ success: false ,message: "Internal server error" });
+        return res.status(500).json({ success: false, message: "Internal server error" });
     }
 }
 
@@ -82,3 +82,26 @@ export const deleteRoom = async (req, res) => {
         res.status(500).json({ message: "Internal server error" });
     }
 }
+
+export const getMyHostedRooms = async (req, res) => {
+    try {
+        const rooms = await Room.find({
+            hostId: req.user._id,
+            status: "active"
+        }).select("roomCode video.title createdAt");
+
+        return res.status(200).json({
+            success: true,
+            rooms,
+            message: "Hosted rooms fetched successfully"
+        });
+
+    } catch (err) {
+        console.error("Error fetching hosted rooms:", err);
+
+        return res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
+    }
+};
