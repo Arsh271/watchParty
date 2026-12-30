@@ -157,16 +157,16 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
 
   return (
 
-        <div className="w-full bg-black rounded-xl overflow-hidden">
+        <div className="w-full bg-black rounded-[14px] overflow-hidden flex flex-col lg:flex-1 lg:min-h-0">
 
             <video
                 ref={videoRef}
                 src={videoUrl}
                 playsInline
-                className="w-full aspect-video"
+                className="w-full aspect-video lg:aspect-auto lg:flex-1 lg:min-h-0 object-contain bg-black"
             />
 
-            <div className="p-4 text-white">
+            <div className="px-4 py-2.5 text-white flex flex-col gap-1.5 shrink-0">
 
                 <input
                     type="range"
@@ -182,14 +182,14 @@ const VideoPlayer = ({videoUrl, isHost, playbackState, onPlaybackAction }) => {
 
                 <div className="flex justify-between items-center">
 
-                    <span>
+                    <span className="text-[13px] leading-[18px]">
                         {formatTime(currentTime)} / {formatTime(duration)}
                     </span>
 
                     <button
                         onClick={handlePlayPause}
                         disabled={!isHost || !duration}
-                        className="px-4 py-2 bg-white text-black rounded-lg disabled:opacity-50"
+                        className="px-3.5 py-1.5 text-[14px] font-medium bg-white text-black rounded-lg disabled:opacity-50"
                     >
                         {isPlaying ? "Pause" : "Play"}
                     </button>
