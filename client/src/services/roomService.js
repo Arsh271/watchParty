@@ -9,3 +9,11 @@ export const joinRoom = async (api, roomCode) => {
 export const getRoom = async (api, roomCode) => {
   return api.get(`/rooms/${encodeURIComponent(roomCode)}`)
 }
+
+export const getMyHostedRooms = async (api) => {
+  return api.get('/rooms/my-hosted')
+}
+
+export const deleteRoom = async (api, roomCode) => {
+  return api.delete(`/rooms/${encodeURIComponent(roomCode)}`)
+}
