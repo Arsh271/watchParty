@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { useAuthContext } from '../context/AuthContext.jsx'
 import { logoutUser } from '../services/authService.js'
 import LandingDialogs from './LandingDialogs.jsx'
@@ -15,15 +16,39 @@ export function Navbar() {
   const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false)
   const [isLoggingOut, setIsLoggingOut] = useState(false)
   const [logoutError, setLogoutError] = useState('')
+  const profileMenuRef = useRef(null)
   const {
     user,
     setUser,
     accessToken,
     setAccessToken,
     isAuthLoading,
-    authError,
     setAuthError,
   } = useAuthContext()
+
+  useEffect(() => {
+    if (!isProfileMenuOpen) return
+
+    const handlePointerDown = (event) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target)) {
+        setIsProfileMenuOpen(false)
+      }
+    }
+
+    const handleKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setIsProfileMenuOpen(false)
+      }
+    }
+
+    document.addEventListener('pointerdown', handlePointerDown)
+    document.addEventListener('keydown', handleKeyDown)
+
+    return () => {
+      document.removeEventListener('pointerdown', handlePointerDown)
+      document.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isProfileMenuOpen])
 
   const handleAuthSuccess = (authenticatedUser) => {
     const profile = {
@@ -126,7 +151,7 @@ export function Navbar() {
             {isAuthLoading ? (
               <span className="w-10 h-10" aria-label="Checking sign-in status" />
             ) : accessToken && user ? (
-              <div className="relative">
+              <div className="relative" ref={profileMenuRef}>
                 <button
                   type="button"
                   aria-label={`Profile for ${user.name || 'user'}`}
@@ -144,33 +169,105 @@ export function Navbar() {
                 {isProfileMenuOpen && (
                   <div
                     role="menu"
-                    aria-label="Profile options"
-                    className="absolute right-0 top-full mt-2 min-w-40 rounded-[12px] border border-[#e2e2e2] bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,0.16)]"
+                    aria-label="Account menu"
+                    className="absolute right-0 top-full mt-2 w-[240px] rounded-[16px] border border-[#e2e2e2] bg-white p-2 shadow-[0_4px_16px_rgba(0,0,0,0.16)]"
                   >
+                    <div className="flex items-center gap-3 px-2.5 py-2.5">
+                      <span
+                        aria-hidden="true"
+                        className="inline-flex items-center justify-center w-10 h-10 rounded-full bg-[#efefef] text-black text-[15px] font-semibold shrink-0"
+                      >
+                        {user.name?.trim().charAt(0).toUpperCase() || 'U'}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="m-0 text-[15px] font-semibold leading-[20px] text-black truncate">
+                          {user.name || 'User'}
+                        </p>
+                        <p className="m-0 text-[13px] font-normal leading-[18px] text-[#5e5e5e]">
+                          Account
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="my-1 border-t border-[#efefef]" />
+
+                    <div className="flex flex-col gap-0.5 py-0.5">
+                      <Link
+                        to="/dashboard"
+                        role="menuitem"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="inline-flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] font-medium leading-[20px] text-black no-underline transition-colors hover:bg-[#efefef]"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+                          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+                          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+                          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+                        </svg>
+                        <span>Dashboard</span>
+                      </Link>
+
+                      <Link
+                        to="/dashboard/profile"
+                        role="menuitem"
+                        onClick={() => setIsProfileMenuOpen(false)}
+                        className="inline-flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-[15px] font-medium leading-[20px] text-black no-underline transition-colors hover:bg-[#efefef]"
+                      >
+                        <svg
+                          aria-hidden="true"
+                          width="18"
+                          height="18"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <circle cx="12" cy="8" r="4" />
+                          <path d="M5 20c0-3.5 3.1-6 7-6s7 2.5 7 6" />
+                        </svg>
+                        <span>Profile</span>
+                      </Link>
+                    </div>
+
+                    <div className="my-1 border-t border-[#efefef]" />
+
                     <button
                       type="button"
                       role="menuitem"
                       onClick={handleLogout}
                       disabled={isLoggingOut}
-                      className="inline-flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-[14px] font-medium text-black hover:bg-[#efefef] disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex w-full items-center gap-3 rounded-[10px] px-3 py-2.5 text-left text-[15px] font-medium leading-[20px] text-red-600 bg-transparent border-0 cursor-pointer transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-60"
                     >
-                      {isLoggingOut ? 'Logging out…' : 'Log out'}
                       <svg
                         aria-hidden="true"
-                        width="16"
-                        height="16"
+                        width="18"
+                        height="18"
                         viewBox="0 0 24 24"
                         fill="none"
                         stroke="currentColor"
-                        strokeWidth="1.8"
+                        strokeWidth="1.9"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                       >
-                        <path d="M10 17l5-5-5-5" />
-                        <path d="M15 12H3" />
-                        <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                        <polyline points="16 17 21 12 16 7" />
+                        <line x1="21" y1="12" x2="9" y2="12" />
                       </svg>
+                      <span>{isLoggingOut ? 'Logging out…' : 'Log out'}</span>
                     </button>
+
                     {logoutError && (
                       <p role="alert" className="m-0 px-3 py-2 text-[13px] leading-[18px] text-red-700">
                         {logoutError}
