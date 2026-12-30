@@ -72,6 +72,14 @@ export const getRoom = async (req, res) => {
 export const deleteRoom = async (req, res) => {
 
     try {
+        const io = req.app.get("io");
+        const roomCode = req.room.roomCode
+        io.to(roomCode).emit("room-ended",{
+            message: "The host has ended this room."
+        })
+
+        io.in(roomCode).socketsLeave(roomCode);
+
         await req.room.deleteOne();
 
         res.status(200).json({
