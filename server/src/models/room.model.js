@@ -50,7 +50,7 @@ const roomSchema = new mongoose.Schema({
     },
     
 },{
-    timpestamps: true,
+    timestamps: true,
 })
 
 const roomModel = mongoose.model("rooms", roomSchema);
