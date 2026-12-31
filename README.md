@@ -4,142 +4,52 @@
 create private rooms, invite friends, watch videos together, and chat
 while watching.
 
-Built with React, Node.js, MongoDB, and Socket.IO, WatchParty
+Built with React, Node.js, MongoDB, Redis, and Socket.IO, WatchParty
 synchronizes video playback across participants to create a shared
 viewing experience.
 
+## Demo Screenshots
+
+### Landing Page
+![WatchParty Landing Page](docs/screenshots/landing-page.png)
+
+### Account Menu
+![WatchParty Account Dropdown](docs/screenshots/account-dropdown.png)
+
+### Host Dashboard — My Hosted Rooms
+![WatchParty Dashboard — My Hosted Rooms](docs/screenshots/dashboard-hosted-rooms.png)
+
+### Watch Room
+![WatchParty Watch Room](docs/screenshots/watch-room.png)
+
+
 ## Features
 
--   **Real-Time Video Synchronization:** Synchronizes play, pause, and
-    seek actions across all participants using Socket.IO.
--   **Host-Controlled Playback:** Only the room host can control video
-    playback.
--   **Private Watch Rooms:** Create rooms with unique 12-character
-    uppercase hexadecimal invite codes.
--   **Live Room Chat:** Send and receive messages in real time.
--   **Live Participant Count:** See how many participants are currently
-    connected to a room.
--   **Join/Leave Notifications:** Receive notifications when
-    participants enter or leave a room.
--   **Room Code Sharing:** Copy the room invite code directly from the
-    Watch Room interface.
--   **JWT Authentication:** Registration, login, logout, and session
-    restoration with access tokens and HTTP-only refresh token cookies.
--   **Protected Routes:** Restricts access to watch rooms to
-    authenticated users.
+- **Real-Time Video Synchronization:** Synchronizes play, pause, and seek actions across participants using Socket.IO with elapsed-time compensation.
+- **Host-Controlled Playback:** Only the room host can control video playback.
+- **Private Watch Rooms:** Create and join rooms using unique 12-character invite codes.
+- **Real-Time Communication:** Built-in room chat, live participant count, and join/leave notifications.
+- **Room Management:** Dedicated dashboard to manage hosted rooms, copy invite codes, rejoin rooms, and delete rooms.
+- **JWT Authentication & Email Verification:** Secure authentication with email OTP verification, Redis-backed OTP storage, and automatic session restoration.
+- **Responsive Interface:** Clean watch-room experience with synchronized video, playback controls, and chat, optimized for desktop and mobile.
 
 ## Tech Stack
 
-  Category                  Technologies
-  ------------------------- --------------------
-  Frontend                  React 19, Vite 8
-  Styling                   Tailwind CSS 4
-  Routing                   React Router 7
-  HTTP Client               Axios
-  Real-Time Communication   Socket.IO 4
-  Backend                   Node.js, Express 5
-  Database                  MongoDB, Mongoose
-  Authentication            JWT, bcryptjs
-  Notifications             React Toastify
+| Category | Technologies |
+| --- | --- |
+| Frontend | React 19, Vite 8, Tailwind CSS 4, React Router 7 |
+| Real-Time | Socket.IO 4 |
+| HTTP & UI Feedback | Axios, React Toastify |
+| Backend | Node.js, Express 5 |
+| Database & Cache | MongoDB (Mongoose), Redis (`ioredis`) |
+| Auth & Email | JWT, bcryptjs, Nodemailer |
 
-## Architecture
+## Documentation
 
-WatchParty follows a client-server architecture.
+Detailed technical docs live in `docs/`:
 
--   **Client:** Provides the user interface, video player, chat, and
-    authentication flow.
--   **REST API:** Handles authentication and room management.
--   **Socket.IO:** Handles real-time communication, participant
-    presence, chat, and playback synchronization.
--   **MongoDB:** Stores user accounts, room information, and playback
-    state.
-
-### How Video Synchronization Works
-
-1.  A user creates a room and becomes its host.
-2.  Other users join using the room invite code.
-3.  The server sends the current room and playback state to each joining
-    participant.
-4.  When the host plays, pauses, or seeks, the client emits a
-    `playback-action` event.
-5.  The server validates the host and updates the room's playback state.
-6.  The server broadcasts `playback-update` to the other participants.
-7.  Their video players reconcile their playback position using the
-    updated state and elapsed-time compensation.
-
-## Project Structure
-
-```text
-WatchParty/
-├── client/
-│   ├── index.html
-│   ├── vite.config.js                  
-│   └── src/
-│       ├── main.jsx                    
-│       ├── index.css                  
-│       ├── app/
-│       │   └── router.jsx
-│       │                 
-│       ├── context/
-│       │   └── AuthContext.jsx         
-│       ├── hooks/
-│       │   ├── useApi.js               
-│       │   ├── useRoomSocket.js        
-│       │   └── useChat.js              
-│       ├── lib/
-│       │   └── socket.js               
-│       ├── services/
-│       │   ├── api.js
-│       │   ├── authService.js
-│       │   └── roomService.js
-│       ├── pages/
-│       │   ├── LandingPage.jsx         
-│       │   └── WatchRoomPage.jsx       
-│       └── components/
-│           ├── Navbar.jsx
-│           ├── HeroSection.jsx         
-│           ├── LandingDialogs.jsx      
-│           ├── FeatureBands.jsx
-│           ├── FaqAndFooter.jsx
-│           ├── EditorialIllustrations.jsx
-│           ├── ProtectedRoute.jsx
-│           ├── Video/
-│           │   └── VideoPlayer.jsx     
-│           └── Chat/
-│               ├── ChatBox.jsx
-│               ├── ChatHeader.jsx
-│               ├── MessageList.jsx
-│               ├── MessageInput.jsx
-│               ├── SenderMessage.jsx
-│               ├── ReceiverMessage.jsx
-│               └── SystemMessage.jsx
-└── server/
-    ├── package.json
-    └── src/
-        ├── server.js                   
-        ├── app/
-        │   └── app.js                  
-        ├── config/
-        │   ├── config.js               
-        │   └── db.config.js            
-        ├── middlewares/
-        │   ├── auth.middleware.js      
-        │   └── socketAuth.middleware.js
-        ├── models/
-        │   ├── user.model.js
-        │   ├── room.model.js
-        │   └── chatMessage.model.js
-        ├── routes/
-        │   ├── auth.routes.js
-        │   └── room.routes.js
-        ├── controllers/
-        │   └── room.controller.js
-        ├── socket/
-        │   └── socket.js               
-        └── utils/
-            └── auth.utils.js           
-```
-
+-   **[Architecture](docs/architecture.md)** — system overview, auth/OTP flow, room lifecycle, and project structure.
+-   **[Synchronization & Performance](docs/synchronization.md)** — sync sequence, timestamp/drift formulas, worked examples, and performance optimizations.
 
 ## Getting Started
 
@@ -148,31 +58,40 @@ WatchParty/
 -   Node.js (v18 or later recommended)
 -   npm
 -   MongoDB (local installation or MongoDB Atlas)
+-   Redis (local installation or managed Redis instance)
+-   SMTP credentials (e.g., Gmail App Password) for verification OTP emails
 
 ### 1. Clone the repository
 
-``` bash
+```bash
 git clone https://github.com/Arsh271/WatchParty.git
 cd WatchParty
 ```
 
 ### 2. Configure environment variables
 
-Create a `.env` file inside the `server/` directory:
+Create a `.env` file inside `server/`:
 
-``` env
+```env
 PORT=3000
+NODE_ENV=development
+CLIENT_URL=http://localhost:5173
+
 MONGO_URI=mongodb://localhost:27017/watchparty
+REDIS_URL=redis://localhost:6379
 
 Access_Token_Secret=your_access_token_secret
 Refresh_Token_Secret=your_refresh_token_secret
+
+EMAIL_USER=your_email@example.com
+EMAIL_PASS=your_email_app_password
 ```
 
 Use strong, unique secrets and never commit your `.env` file.
 
 ### 3. Install and start the backend
 
-``` bash
+```bash
 cd server
 npm install
 npm run dev
@@ -184,20 +103,18 @@ The backend runs on `http://localhost:3000`.
 
 Open another terminal:
 
-``` bash
+```bash
 cd client
 npm install
 npm run dev
 ```
 
-The frontend runs on `http://localhost:5173`.
-
-The Vite development server proxies `/api` and `/socket.io` requests to
-the backend.
+The frontend runs on `http://localhost:5173`. The Vite dev server
+proxies `/api` and `/socket.io` requests to the backend.
 
 ### Available Client Scripts
 
-``` bash
+```bash
 npm run dev      # Start development server
 npm run lint     # Run ESLint
 npm run build    # Build production bundle
@@ -206,16 +123,16 @@ npm run preview  # Preview production build
 
 ## Future Improvements
 
--   Email OTP verification during registration.
--   Further improvements to authentication and session security.
+-   Build out the **Overview**, **Profile** (account info, security,
+    danger zone), **Settings**, and **Watch History** dashboard pages.
+-   Handle the `room-ended` socket event on the client to notify and
+    redirect participants automatically when the host deletes a room.
+-   Persist and load room chat message history.
 -   Improved handling of network interruptions and reconnections.
--   Enhanced room management and user experience.
 
 ## Author
 
-**Arsh**
-
--   GitHub: [@Arsh271](https://github.com/Arsh271)
+**Arsh** — GitHub: [@Arsh271](https://github.com/Arsh271)
 
 ------------------------------------------------------------------------
 
