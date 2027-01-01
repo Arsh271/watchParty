@@ -1,14 +1,19 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { socket } from "../lib/socket.js";
 import { toast } from "react-toastify";
 
 
-export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
+export const useRoomSocket = ({roomCode, accessToken, enabled, onRoomEnded}) => {
 
     const [playbackState, setPlaybackState] = useState(null)
     const [hostId, setHostId] = useState(null)
     const [isJoined, setIsJoined] = useState(false)
     const [onlineUsers, setonlineUsers] = useState(0)
+    const onRoomEndedRef = useRef(onRoomEnded)
+
+    useEffect(() => {
+        onRoomEndedRef.current = onRoomEnded
+    }, [onRoomEnded])
 
     useEffect(() => {
 
@@ -74,6 +79,18 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
             setonlineUsers(data.onlineUsers)
         }
 
+        const handleRoomEnded = (data) => {
+            setIsJoined(false)
+            socket.disconnect()
+
+            if (onRoomEndedRef.current) {
+                onRoomEndedRef.current(data)
+                return
+            }
+
+            toast.info(data?.message || "The host has ended this room.")
+        }
+
         socket.on("user-joined",handleNewUser)
 
 
@@ -84,6 +101,7 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
         socket.on("disconnect",handleDisconnect)
         socket.on("user-left", handleUserLeft)
         socket.on("room-user-count",handleRoomUserCount)
+        socket.on("room-ended",handleRoomEnded)
 
 
         if (socket.connected) {
@@ -100,6 +118,8 @@ export const useRoomSocket = ({roomCode,accessToken, enabled}) => {
             socket.off("playback-update",handlePlaybackState)
             socket.off("disconnect",handleDisconnect)
             socket.off("user-left",handleUserLeft)
+            socket.off("room-user-count",handleRoomUserCount)
+            socket.off("room-ended",handleRoomEnded)
             setIsJoined(false)
 
             if(socket.connected){

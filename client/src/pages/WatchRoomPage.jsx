@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 import { useNavigate } from "react-router";
 import { deleteRoom, getRoom } from '../services/roomService.js';
 import useApi from '../hooks/useApi.js';
 import { useRoomSocket } from '../hooks/useRoomSocket.js';
 import { useAuthContext } from '../context/AuthContext.jsx';
-import { Slide, ToastContainer } from "react-toastify";
+import { Slide, ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import VideoPlayer from '../components/Video/VideoPlayer.jsx';
 import ChatBox from '../components/Chat/ChatBox.jsx';
@@ -21,6 +21,8 @@ export function WatchRoomPage() {
   const [isDeletingRoom, setIsDeletingRoom] = useState(false)
   const [deleteError, setDeleteError] = useState('')
   const copyTimerRef = useRef(null)
+  const roomEndedTimerRef = useRef(null)
+  const isHostDeletingRef = useRef(false)
   const deleteDialogRef = useRef(null)
   const navigate = useNavigate()
   const api = useApi()
@@ -53,6 +55,7 @@ export function WatchRoomPage() {
 
     return () => {
       if (copyTimerRef.current) clearTimeout(copyTimerRef.current)
+      if (roomEndedTimerRef.current) clearTimeout(roomEndedTimerRef.current)
     }
   }, [])
 
@@ -90,7 +93,23 @@ export function WatchRoomPage() {
     }
   }, [isDeleteDialogOpen])
 
-  const { hostId,playbackState, emitPlaybackAction, isJoined, onlineUsers} = useRoomSocket({roomCode,accessToken,enabled: roomReady })
+  const handleRoomEnded = useCallback((data) => {
+    if (isHostDeletingRef.current || roomEndedTimerRef.current) return
+
+    setIsDeleteDialogOpen(false)
+    toast.info(data?.message || 'The host has ended this room.')
+
+    roomEndedTimerRef.current = setTimeout(() => {
+      navigate('/', { replace: true })
+    }, 1500)
+  }, [navigate])
+
+  const { hostId,playbackState, emitPlaybackAction, isJoined, onlineUsers} = useRoomSocket({
+    roomCode,
+    accessToken,
+    enabled: roomReady,
+    onRoomEnded: handleRoomEnded,
+  })
   const {messages, sendMessage, clearMessages} = useChat({enabled: isJoined, roomCode})
 
   const effectiveHostId = hostId || roomHostId
@@ -116,12 +135,14 @@ export function WatchRoomPage() {
   const handleDeleteRoom = async () => {
     setIsDeletingRoom(true)
     setDeleteError('')
+    isHostDeletingRef.current = true
 
     try {
       await deleteRoom(api, roomCode)
       setIsDeleteDialogOpen(false)
       navigate('/', { replace: true })
     } catch (error) {
+      isHostDeletingRef.current = false
       setDeleteError(
         error.response?.data?.message || 'Unable to delete room. Please try again.'
       )
